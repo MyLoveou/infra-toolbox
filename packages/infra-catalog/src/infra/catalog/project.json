@@ -1,0 +1,1117 @@
+{
+  "$schema": "./schema.json",
+  "schema_version": "1.0",
+  "project": {
+    "name": "infra",
+    "title": "通用二方基础设施",
+    "version": "0.1.0",
+    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、Vue 3 前端二方包与 Remotion 视频生成子项目。",
+    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、前端组件与视频渲染能力。",
+    "repository": "https://github.com/MyLoveou/infra",
+    "license": "UNLICENSED"
+  },
+  "layers": [
+    {
+      "id": "backend-package",
+      "title": "后端二方包",
+      "runtime": "Python >= 3.11",
+      "install": "scripts/install-infra.ps1 -Feature platforms",
+      "description": "独立发行包：myloveou-infra-core + myloveou-infra-platforms；导入路径仍是 infra.core / infra.platforms。",
+      "modules": [
+        "infra.core",
+        "infra.platforms"
+      ]
+    },
+    {
+      "id": "backend-service",
+      "title": "后端二方服务",
+      "runtime": "Python + FastAPI + Redis",
+      "install": "scripts/install-infra.ps1 -Feature service",
+      "run": "uvicorn infra.api.main:app --reload",
+      "description": "有状态 / 需集中调度的部分：资源池、Redis、HTTP API 与后台补量。",
+      "modules": [
+        "infra.pools",
+        "infra.storage",
+        "infra.api"
+      ]
+    },
+    {
+      "id": "frontend-package",
+      "title": "前端二方包",
+      "runtime": "Vue 3 + TypeScript",
+      "install": "pnpm add @infra/vue vue vue-router",
+      "description": "框架无关工具 + Vue composables + 通用组件，通过私有 npm 或 git 依赖使用。",
+      "modules": [
+        "@infra/vue"
+      ]
+    },
+    {
+      "id": "video",
+      "title": "视频生成",
+      "runtime": "Node + Remotion",
+      "install": "cd video && pnpm install",
+      "run": "pnpm render --data src/data/novels.example.json --out out",
+      "description": "独立 Node 子项目：JSON → MP4（模板模式）或任意 Remotion Composition（代码模式）。",
+      "modules": [
+        "video"
+      ]
+    },
+    {
+      "id": "media",
+      "title": "媒体超分",
+      "runtime": "Python + 外部二进制",
+      "install": "scripts/install-infra.ps1 -Feature media",
+      "run": "python -m infra.media doctor",
+      "description": "本地图片 / 视频超分，调用 Real-ESRGAN、Real-CUGAN、waifu2x、GFPGAN、Video2X 等成熟工具。",
+      "modules": [
+        "infra.media"
+      ]
+    },
+    {
+      "id": "tooling",
+      "title": "工程工具",
+      "runtime": "Python / Node",
+      "install": "scripts/install-infra.ps1 -Feature catalog",
+      "description": "项目目录、构建脚本与可选下载工具；不属于运行时包。",
+      "modules": [
+        "infra.catalog",
+        "scripts"
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "core.config",
+      "layer": "backend-package",
+      "module": "infra.core",
+      "title": "配置加载",
+      "kind": "library",
+      "summary": "从 TOML 读取 Redis、服务、刺猬猫、代理等配置，支持 INFRA_CONFIG 覆盖路径。",
+      "entrypoints": [
+        "infra.core.config.Settings.load"
+      ],
+      "tags": [
+        "config",
+        "toml"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "core.logging",
+      "layer": "backend-package",
+      "module": "infra.core",
+      "title": "统一日志",
+      "kind": "library",
+      "summary": "提供 get_logger，供服务与后台任务复用。",
+      "entrypoints": [
+        "infra.core.logging.get_logger"
+      ],
+      "tags": [
+        "logging"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "core.errors",
+      "layer": "backend-package",
+      "module": "infra.core",
+      "title": "错误码与统一响应",
+      "kind": "library",
+      "summary": "InfraError 子类、Code 常量与 ok() 响应信封。",
+      "entrypoints": [
+        "infra.core.errors.InfraError",
+        "infra.core.errors.ok"
+      ],
+      "tags": [
+        "errors",
+        "api"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "core.network",
+      "layer": "backend-package",
+      "module": "infra.core",
+      "title": "系统代理网络客户端",
+      "kind": "library",
+      "summary": "读取环境变量 / Windows 注册表代理，创建兼容系统代理的 httpx.AsyncClient。",
+      "entrypoints": [
+        "infra.core.network.get_proxy",
+        "infra.core.network.default_client"
+      ],
+      "tags": [
+        "http",
+        "proxy"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.registry",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "平台适配器注册表",
+      "kind": "adapter",
+      "summary": "按平台名注册 / 查找适配器，新增平台不需要改核心路由。",
+      "entrypoints": [
+        "infra.platforms.registry.get",
+        "infra.platforms.registry.names"
+      ],
+      "tags": [
+        "registry",
+        "adapter"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.fanqie",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "番茄小说适配器",
+      "kind": "adapter",
+      "summary": "移动端搜索 + PC 详情/目录/章节/榜单；PC 详情 404 时降级返回搜索字段。",
+      "entrypoints": [
+        "infra.platforms.fanqie.api.FanqieAdapter"
+      ],
+      "tags": [
+        "novel",
+        "fanqie"
+      ],
+      "status": "stable",
+      "notes": "部分 App-only 内容没有 PC 详情，会返回 detail_available=false。"
+    },
+    {
+      "id": "platforms.qidian",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "起点适配器",
+      "kind": "adapter",
+      "summary": "搜索、书籍、目录、章节、榜单，基于移动站 m.qidian.com。",
+      "entrypoints": [
+        "infra.platforms.qidian.api.QidianAdapter"
+      ],
+      "tags": [
+        "novel",
+        "qidian"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.ciweimao",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "刺猬猫适配器",
+      "kind": "adapter",
+      "summary": "登录、搜索、书籍、目录；APP 接口需要 API Key（环境变量或配置）。",
+      "entrypoints": [
+        "infra.platforms.ciweimao.api.CiweimaoAdapter"
+      ],
+      "tags": [
+        "novel",
+        "ciweimao",
+        "auth"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.pixiv",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "Pixiv 适配器",
+      "kind": "adapter",
+      "summary": "小说 / 插画搜索与详情，依赖 cookie + 代理。",
+      "entrypoints": [
+        "infra.platforms.pixiv.api.PixivAdapter"
+      ],
+      "tags": [
+        "novel",
+        "illustration",
+        "pixiv"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.douyin",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "抖音 / TikTok token",
+      "kind": "adapter",
+      "summary": "生成 ttwid、msToken real/false、device_id。",
+      "entrypoints": [
+        "infra.platforms.douyin.tokens.DouyinAdapter"
+      ],
+      "tags": [
+        "video",
+        "token",
+        "douyin"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.novels",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "小说统一入口",
+      "kind": "adapter",
+      "summary": "统一 fanqie / qidian / ciweimao / pixiv 的搜索、书籍、目录、章节、榜单，并声明站点能力。",
+      "entrypoints": [
+        "infra.platforms.novels.Novels"
+      ],
+      "tags": [
+        "novel",
+        "aggregate"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "platforms.normalize",
+      "layer": "backend-package",
+      "module": "infra.platforms",
+      "title": "响应归一化",
+      "kind": "library",
+      "summary": "书籍 / 视频 / 商品 / 文章统一字段，保留 raw；书籍保留兼容字段。",
+      "entrypoints": [
+        "infra.platforms.normalize.normalize_book",
+        "infra.platforms.normalize.normalize_video",
+        "infra.platforms.normalize.normalize_product",
+        "infra.platforms.normalize.normalize_article"
+      ],
+      "tags": [
+        "normalize",
+        "schema"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "pools.lease",
+      "layer": "backend-service",
+      "module": "infra.pools",
+      "title": "资源租约语义",
+      "kind": "service",
+      "summary": "借 → 用 → 还 / 报废；资源使用确定性 key，默认 60s 租约。",
+      "entrypoints": [
+        "infra.pools.base.ResourcePool",
+        "infra.pools.redis.RedisPool"
+      ],
+      "tags": [
+        "pool",
+        "lease"
+      ],
+      "status": "stable",
+      "notes": "过期租约回收 worker 尚未实现。"
+    },
+    {
+      "id": "pools.token",
+      "layer": "backend-service",
+      "module": "infra.pools",
+      "title": "Token 池",
+      "kind": "service",
+      "summary": "按 kind 管理 token；后台补量当前自动生成 msToken_false。",
+      "entrypoints": [
+        "infra.pools.token_pool.TokenPool"
+      ],
+      "tags": [
+        "pool",
+        "token"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "pools.cookie",
+      "layer": "backend-service",
+      "module": "infra.pools",
+      "title": "Cookie 池",
+      "kind": "service",
+      "summary": "管理平台登录态 cookie，通过 /pools/cookie/ingest 外部注入。",
+      "entrypoints": [
+        "infra.pools.cookie_pool.CookiePool"
+      ],
+      "tags": [
+        "pool",
+        "cookie"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "pools.device",
+      "layer": "backend-service",
+      "module": "infra.pools",
+      "title": "设备池",
+      "kind": "service",
+      "summary": "管理 device_id，后台自动补随机设备标识。",
+      "entrypoints": [
+        "infra.pools.device_pool.DevicePool"
+      ],
+      "tags": [
+        "pool",
+        "device"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "pools.proxy",
+      "layer": "backend-service",
+      "module": "infra.pools",
+      "title": "代理池",
+      "kind": "service",
+      "summary": "付费代理源 + 测活 + 自动补量，支持按 area / scheme 筛选。",
+      "entrypoints": [
+        "infra.pools.proxy_pool.ProxyPool"
+      ],
+      "tags": [
+        "pool",
+        "proxy"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "pools.replenish",
+      "layer": "backend-service",
+      "module": "infra.pools",
+      "title": "后台补量",
+      "kind": "service",
+      "summary": "按 interval / target 定时补量，逐池隔离异常。",
+      "entrypoints": [
+        "infra.api.main._replenish_worker"
+      ],
+      "tags": [
+        "pool",
+        "scheduler"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "storage.redis",
+      "layer": "backend-service",
+      "module": "infra.storage",
+      "title": "Redis 客户端",
+      "kind": "service",
+      "summary": "异步 Redis 客户端，供资源池与 API 使用。",
+      "entrypoints": [
+        "infra.storage.redis_client.async_client"
+      ],
+      "tags": [
+        "redis",
+        "storage"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "api.auth",
+      "layer": "backend-service",
+      "module": "infra.api",
+      "title": "API Key 鉴权",
+      "kind": "api",
+      "summary": "通过 X-API-Key 保护 /api/v1 路由；/healthz 不鉴权。",
+      "entrypoints": [
+        "infra.api.deps.verify_api_key"
+      ],
+      "tags": [
+        "api",
+        "auth"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "api.pools",
+      "layer": "backend-service",
+      "module": "infra.api",
+      "title": "资源池 API",
+      "kind": "api",
+      "summary": "池概览、借出、归还、报废、统计与 cookie 入库。",
+      "entrypoints": [
+        "GET /api/v1/pools",
+        "POST /api/v1/pools/{pool}/acquire"
+      ],
+      "tags": [
+        "api",
+        "pool"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "api.platforms",
+      "layer": "backend-service",
+      "module": "infra.api",
+      "title": "平台 API",
+      "kind": "api",
+      "summary": "番茄 / 起点 / 刺猬猫 / Pixiv / 抖音的搜索、详情、目录、章节、榜单与 token 接口。",
+      "entrypoints": [
+        "GET /api/v1/fanqie/search",
+        "GET /api/v1/qidian/search"
+      ],
+      "tags": [
+        "api",
+        "platform"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "api.novels",
+      "layer": "backend-service",
+      "module": "infra.api",
+      "title": "小说统一 API",
+      "kind": "api",
+      "summary": "站点能力、搜索、书籍、目录、章节、榜单的统一入口。",
+      "entrypoints": [
+        "GET /api/v1/novels/platforms",
+        "GET /api/v1/novels/search"
+      ],
+      "tags": [
+        "api",
+        "novel"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "api.lifecycle",
+      "layer": "backend-service",
+      "module": "infra.api",
+      "title": "服务生命周期",
+      "kind": "api",
+      "summary": "启动后台补量 worker，并按配置自动登录刺猬猫。",
+      "entrypoints": [
+        "infra.api.main.lifespan"
+      ],
+      "tags": [
+        "api",
+        "lifecycle"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "api.capabilities",
+      "layer": "backend-service",
+      "module": "infra.api",
+      "title": "能力目录 API",
+      "kind": "api",
+      "summary": "公开 GET /api/v1/capabilities，返回结构化项目能力目录。",
+      "entrypoints": [
+        "GET /api/v1/capabilities"
+      ],
+      "tags": [
+        "api",
+        "catalog",
+        "discovery"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.http",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "HTTP 与鉴权",
+      "kind": "library",
+      "summary": "createHttpClient / createAuthHttpClient / HttpError / mapHttpError，支持超时、取消、401 刷新。",
+      "entrypoints": [
+        "createHttpClient",
+        "createAuthHttpClient",
+        "mapHttpError"
+      ],
+      "tags": [
+        "http",
+        "auth",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.storage",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "前端存储",
+      "kind": "library",
+      "summary": "带命名空间 / TTL 的 storage，以及 cookie 读写；SSR 自动降级。",
+      "entrypoints": [
+        "createStorage",
+        "getCookie",
+        "setCookie"
+      ],
+      "tags": [
+        "storage",
+        "cookie",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.async",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "异步工具",
+      "kind": "library",
+      "summary": "sleep / debounce / throttle / retry / withTimeout。",
+      "entrypoints": [
+        "debounce",
+        "throttle",
+        "retry",
+        "withTimeout"
+      ],
+      "tags": [
+        "async",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.url",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "URL 工具",
+      "kind": "library",
+      "summary": "query 构建 / 解析、媒体 URL 补全与缓存戳。",
+      "entrypoints": [
+        "buildQuery",
+        "resolveMediaUrl",
+        "withMediaCacheBust"
+      ],
+      "tags": [
+        "url",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.format",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "展示格式化",
+      "kind": "library",
+      "summary": "日期、相对时间、数字、百分比、文件大小。",
+      "entrypoints": [
+        "formatDate",
+        "formatRelativeTime",
+        "formatFileSize"
+      ],
+      "tags": [
+        "format",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.theme",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "主题工具",
+      "kind": "library",
+      "summary": "切换 data-theme、注入 / 清理自定义 CSS、读取 CSS 变量。",
+      "entrypoints": [
+        "applyBuiltinTheme",
+        "applyUserThemeCss",
+        "readCssVariable"
+      ],
+      "tags": [
+        "theme",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.utils",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "通用小工具",
+      "kind": "library",
+      "summary": "EnumLabelMap 与 canGoNext。",
+      "entrypoints": [
+        "EnumLabelMap",
+        "canGoNext"
+      ],
+      "tags": [
+        "utils",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.composables",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "Vue Composables",
+      "kind": "composable",
+      "summary": "useAsync / usePagedList / useSelection / useAutoRefresh / useToast / useClipboard / useDebouncedRef / useListRouteQuery。",
+      "entrypoints": [
+        "usePagedList",
+        "useListRouteQuery",
+        "useToast",
+        "useSelection"
+      ],
+      "tags": [
+        "vue",
+        "composable",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.components",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "Vue 通用组件",
+      "kind": "component",
+      "summary": "列表 / 表单骨架、分页、空态 / 错误态、确认框、Toast、媒体卡片、上传、视图切换。",
+      "entrypoints": [
+        "AppListShell",
+        "AppFormShell",
+        "AppToastHost",
+        "AppMediaCard"
+      ],
+      "tags": [
+        "vue",
+        "component",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "frontend.directives",
+      "layer": "frontend-package",
+      "module": "@infra/vue",
+      "title": "Vue 指令",
+      "kind": "component",
+      "summary": "vClickOutside：点击元素外部触发回调。",
+      "entrypoints": [
+        "vClickOutside"
+      ],
+      "tags": [
+        "vue",
+        "directive",
+        "frontend"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "video.render-cli",
+      "layer": "video",
+      "module": "video",
+      "title": "视频渲染 CLI",
+      "kind": "cli",
+      "summary": "模板模式按 JSON 批量渲染；代码模式支持任意 entry / composition / props。",
+      "entrypoints": [
+        "video/scripts/render.mjs"
+      ],
+      "tags": [
+        "video",
+        "cli",
+        "remotion"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "video.novel-recommendation",
+      "layer": "video",
+      "module": "video",
+      "title": "小说推荐模板",
+      "kind": "template",
+      "summary": "封面 + 书名 + 作者/平台/字数 + 简介 + 标签 + 进度。",
+      "entrypoints": [
+        "novel-recommendation"
+      ],
+      "tags": [
+        "video",
+        "template",
+        "novel"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "video.product-showcase",
+      "layer": "video",
+      "module": "video",
+      "title": "商品展示模板",
+      "kind": "template",
+      "summary": "封面 + 标题 + 价格/原价 + 店铺/库存 + 标签。",
+      "entrypoints": [
+        "product-showcase"
+      ],
+      "tags": [
+        "video",
+        "template",
+        "product"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "video.code-mode",
+      "layer": "video",
+      "module": "video",
+      "title": "代码模式视频",
+      "kind": "template",
+      "summary": "使用独立 Remotion entry / composition / props，由 TSX 自由组织镜头。",
+      "entrypoints": [
+        "src/custom/code-example/entry.tsx"
+      ],
+      "tags": [
+        "video",
+        "code",
+        "remotion"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "media.images",
+      "layer": "media",
+      "module": "infra.media",
+      "title": "图片超分",
+      "kind": "cli",
+      "summary": "按 anime / general / face 三种 profile 批量处理图片，支持 Real-CUGAN、Real-ESRGAN、waifu2x、GFPGAN。",
+      "entrypoints": [
+        "python -m infra.media images"
+      ],
+      "tags": [
+        "media",
+        "image",
+        "upscale",
+        "anime",
+        "face"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "media.video",
+      "layer": "media",
+      "module": "infra.media",
+      "title": "视频超分",
+      "kind": "cli",
+      "summary": "封装 Video2X，支持 realesrgan / realcugan / libplacebo 处理器与批量目录。",
+      "entrypoints": [
+        "python -m infra.media video"
+      ],
+      "tags": [
+        "media",
+        "video",
+        "upscale",
+        "video2x"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "media.frames",
+      "layer": "media",
+      "module": "infra.media",
+      "title": "视频抽帧处理",
+      "kind": "cli",
+      "summary": "抽帧 → 图片超分 → 保留音频合成，适合人脸视频或自定义逐帧处理。",
+      "entrypoints": [
+        "python -m infra.media frames"
+      ],
+      "tags": [
+        "media",
+        "video",
+        "frames",
+        "face"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "media.doctor",
+      "layer": "media",
+      "module": "infra.media",
+      "title": "媒体环境检查",
+      "kind": "tool",
+      "summary": "检查 ffmpeg / ffprobe / 超分二进制 / NVIDIA GPU / Vulkan 环境。",
+      "entrypoints": [
+        "python -m infra.media doctor"
+      ],
+      "tags": [
+        "media",
+        "doctor",
+        "tooling"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "tooling.catalog",
+      "layer": "tooling",
+      "module": "infra.catalog",
+      "title": "项目目录与浏览器",
+      "kind": "tool",
+      "summary": "结构化记录项目能力，生成 JSON 与静态 HTML 浏览器。",
+      "entrypoints": [
+        "python -m infra.catalog",
+        "scripts/build_catalog.py"
+      ],
+      "tags": [
+        "docs",
+        "catalog",
+        "tooling"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "tooling.youtube",
+      "layer": "tooling",
+      "module": "scripts",
+      "title": "YouTube 下载脚本",
+      "kind": "tool",
+      "summary": "基于 yt-dlp 的频道 / 视频批量下载，属于边缘工具，不属于运行时包。",
+      "entrypoints": [
+        "scripts/download_youtube.py"
+      ],
+      "tags": [
+        "video",
+        "download",
+        "tooling"
+      ],
+      "status": "optional",
+      "notes": "与 infra 核心定位关系较弱，后续可移到独立 tools 仓库。"
+    }
+  ],
+  "api": {
+    "base_path": "/api/v1",
+    "auth": "X-API-Key",
+    "endpoint_docs": {
+      "GET /api/v1/pools": "列出全部资源池统计",
+      "POST /api/v1/pools/{pool}/acquire": "借出资源",
+      "POST /api/v1/pools/{pool}/release": "归还资源",
+      "POST /api/v1/pools/{pool}/invalidate": "报废资源",
+      "GET /api/v1/pools/{pool}/stats": "查看单个池统计",
+      "POST /api/v1/pools/cookie/ingest": "向 cookie 池注入登录态",
+      "GET /api/v1/fanqie/search": "番茄搜索",
+      "GET /api/v1/fanqie/book/{book_id}": "番茄书籍详情 / 目录",
+      "GET /api/v1/fanqie/chapter/{chapter_id}": "番茄章节正文",
+      "GET /api/v1/fanqie/rank": "番茄榜单",
+      "GET /api/v1/qidian/search": "起点搜索",
+      "GET /api/v1/qidian/book/{book_id}": "起点书籍详情",
+      "GET /api/v1/qidian/catalog/{book_id}": "起点目录",
+      "GET /api/v1/qidian/rank": "起点榜单",
+      "GET /api/v1/qidian/chapter/{book_id}/{chapter_id}": "起点章节正文",
+      "GET /api/v1/ciweimao/book/{book_id}": "刺猬猫书籍详情",
+      "GET /api/v1/ciweimao/catalog/{book_id}": "刺猬猫目录",
+      "POST /api/v1/ciweimao/login": "刺猬猫登录",
+      "GET /api/v1/ciweimao/search": "刺猬猫搜索",
+      "GET /api/v1/ciweimao/catalog-api/{book_id}": "刺猬猫 APP 目录",
+      "GET /api/v1/pixiv/search/novels": "Pixiv 小说搜索",
+      "GET /api/v1/pixiv/search/artworks": "Pixiv 插画搜索",
+      "GET /api/v1/pixiv/novel/{novel_id}": "Pixiv 小说详情",
+      "GET /api/v1/pixiv/artwork/{artwork_id}": "Pixiv 插画详情",
+      "GET /api/v1/novels/platforms": "小说站点能力列表",
+      "GET /api/v1/novels/search": "小说多站搜索",
+      "GET /api/v1/novels/{platform}/book/{book_id}": "小说统一书籍详情",
+      "GET /api/v1/novels/{platform}/catalog/{book_id}": "小说统一目录",
+      "GET /api/v1/novels/{platform}/chapter/{chapter_id}": "小说统一章节",
+      "GET /api/v1/novels/{platform}/rank": "小说统一榜单",
+      "POST /api/v1/douyin/tokens": "生成抖音 / TikTok token",
+      "GET /api/v1/capabilities": "项目能力目录（不鉴权）",
+      "GET /healthz": "健康检查（不鉴权）"
+    }
+  },
+  "commands": [
+    {
+      "id": "install-release",
+      "label": "从 GitHub Release 安装",
+      "command": "scripts/install-infra.ps1",
+      "layer": "backend-package"
+    },
+    {
+      "id": "install-core",
+      "label": "安装核心（源码）",
+      "command": "pip install -e packages/infra-core",
+      "layer": "backend-package"
+    },
+    {
+      "id": "install-platforms",
+      "label": "安装平台适配（源码）",
+      "command": "pip install -e packages/infra-core packages/infra-platforms",
+      "layer": "backend-package"
+    },
+    {
+      "id": "install-service",
+      "label": "安装完整服务（源码）",
+      "command": "pip install -e packages/infra-service",
+      "layer": "backend-service"
+    },
+    {
+      "id": "install-media",
+      "label": "安装媒体超分（源码）",
+      "command": "pip install -e packages/infra-core packages/infra-media",
+      "layer": "media"
+    },
+    {
+      "id": "install-catalog",
+      "label": "安装能力目录（源码）",
+      "command": "pip install -e packages/infra-core packages/infra-catalog",
+      "layer": "tooling"
+    },
+    {
+      "id": "install-all",
+      "label": "安装全部依赖（源码）",
+      "command": "pip install -e packages/infra-core packages/infra-platforms packages/infra-catalog packages/infra-media packages/infra-service",
+      "layer": "backend-package"
+    },
+    {
+      "id": "test",
+      "label": "运行 Python 测试",
+      "command": "pytest",
+      "layer": "backend-package"
+    },
+    {
+      "id": "lint",
+      "label": "运行 ruff",
+      "command": "ruff check .",
+      "layer": "backend-package"
+    },
+    {
+      "id": "run-api",
+      "label": "启动 API",
+      "command": "uvicorn infra.api.main:app --reload",
+      "layer": "backend-service"
+    },
+    {
+      "id": "web-install",
+      "label": "安装前端依赖",
+      "command": "cd web && pnpm install",
+      "layer": "frontend-package"
+    },
+    {
+      "id": "web-test",
+      "label": "前端测试",
+      "command": "cd web && pnpm test",
+      "layer": "frontend-package"
+    },
+    {
+      "id": "web-build",
+      "label": "前端构建",
+      "command": "cd web && pnpm build",
+      "layer": "frontend-package"
+    },
+    {
+      "id": "web-dev",
+      "label": "前端 playground",
+      "command": "cd web && pnpm dev",
+      "layer": "frontend-package"
+    },
+    {
+      "id": "video-install",
+      "label": "安装视频依赖",
+      "command": "cd video && pnpm install",
+      "layer": "video"
+    },
+    {
+      "id": "video-render",
+      "label": "渲染视频",
+      "command": "cd video && pnpm render --data src/data/novels.example.json --out out",
+      "layer": "video"
+    },
+    {
+      "id": "video-studio",
+      "label": "打开 Remotion Studio",
+      "command": "cd video && pnpm dev",
+      "layer": "video"
+    },
+    {
+      "id": "media-doctor",
+      "label": "检查媒体环境",
+      "command": "python -m infra.media doctor",
+      "layer": "media"
+    },
+    {
+      "id": "media-images",
+      "label": "图片超分",
+      "command": "python -m infra.media images --profile anime --input in/ --output out/",
+      "layer": "media"
+    },
+    {
+      "id": "media-video",
+      "label": "视频超分",
+      "command": "python -m infra.media video --processor realesrgan --input in.mp4 --output out.mp4",
+      "layer": "media"
+    },
+    {
+      "id": "media-frames",
+      "label": "抽帧处理",
+      "command": "python -m infra.media frames --profile face --input in.mp4 --output out.mp4",
+      "layer": "media"
+    },
+    {
+      "id": "catalog-build",
+      "label": "生成项目目录",
+      "command": "python -m infra.catalog",
+      "layer": "tooling"
+    },
+    {
+      "id": "catalog-check",
+      "label": "校验项目目录",
+      "command": "python -m infra.catalog --check",
+      "layer": "tooling"
+    }
+  ],
+  "packages": [
+    {
+      "name": "myloveou-infra-core",
+      "type": "python",
+      "version": "0.1.0",
+      "install": "scripts/install-infra.ps1 -Feature core",
+      "description": "核心：配置 / 日志 / 错误 / 网络"
+    },
+    {
+      "name": "myloveou-infra-platforms",
+      "type": "python",
+      "version": "0.1.0",
+      "install": "scripts/install-infra.ps1 -Feature platforms",
+      "description": "平台适配器"
+    },
+    {
+      "name": "myloveou-infra-service",
+      "type": "python",
+      "version": "0.1.0",
+      "install": "scripts/install-infra.ps1 -Feature service",
+      "description": "资源池 + Redis + FastAPI"
+    },
+    {
+      "name": "myloveou-infra-media",
+      "type": "python",
+      "version": "0.1.0",
+      "install": "scripts/install-infra.ps1 -Feature media",
+      "description": "媒体超分 CLI"
+    },
+    {
+      "name": "myloveou-infra-catalog",
+      "type": "python",
+      "version": "0.1.0",
+      "install": "scripts/install-infra.ps1 -Feature catalog",
+      "description": "能力目录"
+    },
+    {
+      "name": "myloveou-infra",
+      "type": "python",
+      "version": "0.1.0",
+      "install": "scripts/install-infra.ps1 -Feature all",
+      "description": "元包（extras 聚合）"
+    },
+    {
+      "name": "@infra/vue",
+      "type": "npm",
+      "version": "0.1.0",
+      "install": "pnpm add @infra/vue",
+      "description": "Vue 3 通用方法 / composables / 组件"
+    },
+    {
+      "name": "infra-video",
+      "type": "npm",
+      "version": "0.1.0",
+      "install": "cd video && pnpm install",
+      "description": "Remotion 视频生成子项目（private）"
+    }
+  ],
+  "video_templates": [
+    {
+      "id": "novel-recommendation",
+      "title": "小说推荐",
+      "summary": "封面、书名、作者/平台/字数、简介、标签、进度。",
+      "data_contract": "items[].data: author / platform / word_count / status"
+    },
+    {
+      "id": "product-showcase",
+      "title": "商品展示",
+      "summary": "封面、标题、价格/原价、店铺/库存、标签。",
+      "data_contract": "items[].data: price / original_price / currency / seller / stock"
+    },
+    {
+      "id": "code-example",
+      "title": "代码模式示例",
+      "summary": "独立 Remotion entry，用 Sequence + spring 直接组织三个镜头。",
+      "data_contract": "任意 props：title / subtitle / accent"
+    }
+  ]
+}

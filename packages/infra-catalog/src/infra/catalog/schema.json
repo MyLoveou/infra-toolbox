@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://infra.local/catalog.schema.json",
+  "title": "infra project catalog",
+  "type": "object",
+  "required": ["schema_version", "project", "layers", "capabilities", "api", "commands", "packages"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "project": {
+      "type": "object",
+      "required": ["name", "title", "version", "summary", "positioning", "repository", "license"],
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "version": { "type": "string" },
+        "summary": { "type": "string" },
+        "positioning": { "type": "string" },
+        "repository": { "type": "string" },
+        "license": { "type": "string" }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "runtime", "description", "modules"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "runtime": { "type": "string" },
+          "install": { "type": "string" },
+          "run": { "type": "string" },
+          "description": { "type": "string" },
+          "modules": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "layer", "title", "kind", "summary", "status", "tags"],
+        "properties": {
+          "id": { "type": "string" },
+          "layer": { "type": "string" },
+          "module": { "type": "string" },
+          "title": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["library", "adapter", "service", "api", "composable", "component", "template", "cli", "tool"]
+          },
+          "summary": { "type": "string" },
+          "entrypoints": { "type": "array", "items": { "type": "string" } },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "status": { "type": "string", "enum": ["stable", "beta", "experimental", "optional", "deprecated"] },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "required": ["base_path", "auth", "endpoint_docs"],
+      "properties": {
+        "base_path": { "type": "string" },
+        "auth": { "type": "string" },
+        "endpoint_docs": { "type": "object", "additionalProperties": { "type": "string" } },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["method", "path", "summary"],
+            "properties": {
+              "method": { "type": "string" },
+              "path": { "type": "string" },
+              "summary": { "type": "string" },
+              "operation_id": { "type": "string" },
+              "tags": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "command", "layer"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "command": { "type": "string" },
+          "layer": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "version"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["python", "npm"] },
+          "version": { "type": "string" },
+          "install": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "video_templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "summary", "data_contract"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "data_contract": { "type": "string" }
+        }
+      }
+    }
+  }
+}
