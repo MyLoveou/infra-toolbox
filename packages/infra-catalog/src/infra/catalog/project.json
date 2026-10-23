@@ -4,7 +4,7 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "summary": "为内部 / 二方项目提供后端二方包、资源池服务、Vue 3 前端二方包与 Remotion 视频生成子项目。",
     "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
@@ -49,9 +49,9 @@
       "id": "video",
       "title": "视频生成",
       "runtime": "Node + Remotion",
-      "install": "cd video && pnpm install",
+      "install": "pnpm add @infra/video remotion react react-dom",
       "run": "pnpm render --data src/data/novels.example.json --out out",
-      "description": "独立 Node 子项目：JSON → MP4（模板模式）或任意 Remotion Composition（代码模式）。",
+      "description": "@infra/video ?? Remotion ??????video/ ?? reference app ? batch render CLI?",
       "modules": [
         "video"
       ]
@@ -62,7 +62,7 @@
       "runtime": "Python + 外部二进制",
       "install": "scripts/install-infra.ps1 -Feature media",
       "run": "python -m infra.media doctor",
-      "description": "本地图片 / 视频超分，调用 Real-ESRGAN、Real-CUGAN、waifu2x、GFPGAN、Video2X 等成熟工具。",
+      "description": "?????? / ?? / ????? Real-ESRGAN?Real-CUGAN?waifu2x?GFPGAN ??????",
       "modules": [
         "infra.media"
       ]
@@ -76,6 +76,16 @@
       "modules": [
         "infra.catalog",
         "scripts"
+      ]
+    },
+    {
+      "id": "metadata",
+      "title": "?????",
+      "runtime": "Python >= 3.11 + ffprobe??????",
+      "install": "scripts/install-infra.ps1 -Feature metadata",
+      "description": "???? EXIF / ????????????????????????? GPU?",
+      "modules": [
+        "infra.metadata"
       ]
     }
   ],
@@ -754,7 +764,7 @@
       "module": "infra.media",
       "title": "图片超分",
       "kind": "cli",
-      "summary": "按 anime / general / face 三种 profile 批量处理图片，支持 Real-CUGAN、Real-ESRGAN、waifu2x、GFPGAN。",
+      "summary": "按 anime / general / face 三种 profile 批量处理图片，支持 Real-CUGAN、Real-ESRGAN、waifu2x、GFPGAN，可用 --sharpen 后处理。",
       "entrypoints": [
         "python -m infra.media images"
       ],
@@ -762,46 +772,50 @@
         "media",
         "image",
         "upscale",
+        "sharpen",
         "anime",
         "face"
       ],
       "status": "stable"
     },
     {
-      "id": "media.video",
+      "id": "media.repair",
       "layer": "media",
       "module": "infra.media",
-      "title": "视频超分",
+      "title": "AI ????",
       "kind": "cli",
-      "summary": "封装 Video2X，支持 realesrgan / realcugan / libplacebo 处理器与批量目录。",
+      "summary": "? general / anime / face / old-photo ?????old-photo ?? GFPGAN ?????????? sidecar?",
       "entrypoints": [
-        "python -m infra.media video"
+        "python -m infra.media repair"
       ],
       "tags": [
         "media",
-        "video",
-        "upscale",
-        "video2x"
+        "image",
+        "repair",
+        "gfpgan",
+        "sharpen"
       ],
-      "status": "stable"
+      "status": "beta"
     },
     {
-      "id": "media.frames",
+      "id": "media.bootstrap",
       "layer": "media",
       "module": "infra.media",
-      "title": "视频抽帧处理",
-      "kind": "cli",
-      "summary": "抽帧 → 图片超分 → 保留音频合成，适合人脸视频或自定义逐帧处理。",
+      "title": "媒体工具一键安装",
+      "kind": "tool",
+      "summary": "????? Real-ESRGAN / Real-CUGAN / waifu2x?--with-ffmpeg ?? ffmpeg/ffprobe??? SHA256???????? tools.lock.json?",
       "entrypoints": [
-        "python -m infra.media frames"
+        "python -m infra.media bootstrap"
       ],
       "tags": [
         "media",
-        "video",
-        "frames",
-        "face"
+        "bootstrap",
+        "tools",
+        "ffmpeg",
+        "installer"
       ],
-      "status": "stable"
+      "status": "beta",
+      "notes": "Windows ???????? SHA256?Linux / macOS ? Real-ESRGAN?Real-CUGAN ????????? --require-verified ????????GFPGAN ?????? Python ???"
     },
     {
       "id": "media.doctor",
@@ -855,6 +869,45 @@
       ],
       "status": "optional",
       "notes": "与 infra 核心定位关系较弱，后续可移到独立 tools 仓库。"
+    },
+    {
+      "id": "metadata.probe",
+      "layer": "metadata",
+      "module": "infra.metadata",
+      "title": "????????",
+      "kind": "library",
+      "summary": "????????????????? JSON????????EXIF??????????????",
+      "entrypoints": [
+        "infra.metadata.probe",
+        "python -m infra.metadata probe"
+      ],
+      "tags": [
+        "metadata",
+        "image",
+        "video",
+        "exif",
+        "ffprobe"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "metadata.scan",
+      "layer": "metadata",
+      "module": "infra.metadata",
+      "title": "??????",
+      "kind": "library",
+      "summary": "?????????????????????????????????",
+      "entrypoints": [
+        "infra.metadata.scan",
+        "python -m infra.metadata scan"
+      ],
+      "tags": [
+        "metadata",
+        "scan",
+        "batch",
+        "local-resource-manager"
+      ],
+      "status": "stable"
     }
   ],
   "api": {
@@ -1001,6 +1054,12 @@
       "layer": "video"
     },
     {
+      "id": "media-bootstrap",
+      "label": "下载并安装媒体工具",
+      "command": "python -m infra.media bootstrap",
+      "layer": "media"
+    },
+    {
       "id": "media-doctor",
       "label": "检查媒体环境",
       "command": "python -m infra.media doctor",
@@ -1013,15 +1072,9 @@
       "layer": "media"
     },
     {
-      "id": "media-video",
-      "label": "视频超分",
-      "command": "python -m infra.media video --processor realesrgan --input in.mp4 --output out.mp4",
-      "layer": "media"
-    },
-    {
-      "id": "media-frames",
-      "label": "抽帧处理",
-      "command": "python -m infra.media frames --profile face --input in.mp4 --output out.mp4",
+      "id": "media-repair",
+      "label": "AI 图片修复",
+      "command": "python -m infra.media repair --profile old-photo --input in/ --output out/",
       "layer": "media"
     },
     {
@@ -1035,64 +1088,83 @@
       "label": "校验项目目录",
       "command": "python -m infra.catalog --check",
       "layer": "tooling"
+    },
+    {
+      "id": "metadata-probe",
+      "label": "????????",
+      "command": "python -m infra.metadata probe <path>",
+      "layer": "metadata"
+    },
+    {
+      "id": "metadata-scan",
+      "label": "?????????",
+      "command": "python -m infra.metadata scan <dir> --recursive --jsonl",
+      "layer": "metadata"
     }
   ],
   "packages": [
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "媒体超分 CLI"
     },
     {
+      "name": "myloveou-infra-metadata",
+      "type": "python",
+      "version": "0.1.4",
+      "install": "scripts/install-infra.ps1 -Feature metadata",
+      "description": "?? / ????????????"
+    },
+    {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
-      "name": "infra-video",
+      "name": "@infra/video",
       "type": "npm",
-      "version": "0.1.3",
-      "install": "cd video && pnpm install",
-      "description": "Remotion 视频生成子项目（private）"
+      "version": "0.1.4",
+      "install": "pnpm add @infra/video remotion react react-dom",
+      "description": "??? Remotion ?? / ?? / schema ??reference app ? video/?"
     }
   ],
   "video_templates": [
