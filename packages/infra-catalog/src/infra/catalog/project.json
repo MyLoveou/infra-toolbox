@@ -4,7 +4,7 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "summary": "为内部 / 二方项目提供后端二方包、资源池服务、Vue 3 前端二方包与 Remotion 视频生成子项目。",
     "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
@@ -1041,56 +1041,56 @@
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "媒体超分 CLI"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "infra-video",
       "type": "npm",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "install": "cd video && pnpm install",
       "description": "Remotion 视频生成子项目（private）"
     }
