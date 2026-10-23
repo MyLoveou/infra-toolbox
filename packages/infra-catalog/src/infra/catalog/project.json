@@ -4,7 +4,7 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "summary": "为内部 / 二方项目提供后端二方包、资源池服务、Vue 3 前端二方包与 Remotion 视频生成子项目。",
     "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
@@ -287,7 +287,7 @@
       "module": "infra.pools",
       "title": "资源租约语义",
       "kind": "service",
-      "summary": "借 → 用 → 还 / 报废；资源使用确定性 key，默认 60s 租约。",
+      "summary": "借 → 用 → 还 / 报废；资源使用确定性 key，默认 60s 租约（可配置）。",
       "entrypoints": [
         "infra.pools.base.ResourcePool",
         "infra.pools.redis.RedisPool"
@@ -297,7 +297,7 @@
         "lease"
       ],
       "status": "stable",
-      "notes": "过期租约回收 worker 尚未实现。"
+      "notes": "acquire 原子化并返回 lease_id；过期租约由后台 worker 回收，过期 cookie / token 不再发放。"
     },
     {
       "id": "pools.token",
@@ -893,7 +893,8 @@
       "GET /api/v1/novels/{platform}/rank": "小说统一榜单",
       "POST /api/v1/douyin/tokens": "生成抖音 / TikTok token",
       "GET /api/v1/capabilities": "项目能力目录（不鉴权）",
-      "GET /healthz": "健康检查（不鉴权）"
+      "GET /healthz": "存活检查（不鉴权）",
+      "GET /readyz": "就绪检查，验证 Redis（不鉴权）"
     }
   },
   "commands": [
@@ -1040,56 +1041,56 @@
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "媒体超分 CLI"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "infra-video",
       "type": "npm",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "install": "cd video && pnpm install",
       "description": "Remotion 视频生成子项目（private）"
     }

@@ -476,6 +476,13 @@ def main(argv: list[str] | None = None) -> int:
     catalog = load_catalog(args.source)
     validate_catalog(catalog)
     openapi = None if args.no_openapi else collect_openapi()
+    if openapi is None and not args.no_openapi:
+        print(
+            "[catalog] cannot collect OpenAPI; install infra-service or pass --no-openapi",
+            file=sys.stderr,
+        )
+        if args.check:
+            return 1
     built = build_catalog(catalog, openapi)
     expected = _expected_outputs(built, openapi)
 
