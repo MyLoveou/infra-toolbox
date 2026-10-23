@@ -4,9 +4,9 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.1.4",
-    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、Vue 3 前端二方包与 Remotion 视频生成子项目。",
-    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、前端组件与视频渲染能力。",
+    "version": "0.1.5",
+    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
+    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、元数据、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
     "license": "UNLICENSED"
   },
@@ -51,20 +51,31 @@
       "runtime": "Node + Remotion",
       "install": "pnpm add @infra/video remotion react react-dom",
       "run": "pnpm render --data src/data/novels.example.json --out out",
-      "description": "@infra/video ?? Remotion ??????video/ ?? reference app ? batch render CLI?",
+      "description": "@infra/video 提供 Remotion 模板 / 组件 / schema；video/ 保留 reference app 与批量渲染 CLI。",
       "modules": [
         "video"
       ]
     },
     {
       "id": "media",
-      "title": "媒体超分",
+      "title": "图片处理",
       "runtime": "Python + 外部二进制",
       "install": "scripts/install-infra.ps1 -Feature media",
       "run": "python -m infra.media doctor",
-      "description": "?????? / ?? / ????? Real-ESRGAN?Real-CUGAN?waifu2x?GFPGAN ??????",
+      "description": "本地图片放大 / 修复 / 锐化，调用 Real-ESRGAN、Real-CUGAN、waifu2x、GFPGAN 等成熟工具。",
       "modules": [
         "infra.media"
+      ]
+    },
+    {
+      "id": "metadata",
+      "title": "资源元数据",
+      "runtime": "Python >= 3.11 + ffprobe（可选）",
+      "install": "scripts/install-infra.ps1 -Feature metadata",
+      "run": "python -m infra.metadata probe <path>",
+      "description": "本地图片 EXIF / 视频流元数据探测与批量扫描，不依赖 GPU，统一输出 JSON。",
+      "modules": [
+        "infra.metadata"
       ]
     },
     {
@@ -76,16 +87,6 @@
       "modules": [
         "infra.catalog",
         "scripts"
-      ]
-    },
-    {
-      "id": "metadata",
-      "title": "?????",
-      "runtime": "Python >= 3.11 + ffprobe??????",
-      "install": "scripts/install-infra.ps1 -Feature metadata",
-      "description": "???? EXIF / ????????????????????????? GPU?",
-      "modules": [
-        "infra.metadata"
       ]
     }
   ],
@@ -762,7 +763,7 @@
       "id": "media.images",
       "layer": "media",
       "module": "infra.media",
-      "title": "图片超分",
+      "title": "图片放大与锐化",
       "kind": "cli",
       "summary": "按 anime / general / face 三种 profile 批量处理图片，支持 Real-CUGAN、Real-ESRGAN、waifu2x、GFPGAN，可用 --sharpen 后处理。",
       "entrypoints": [
@@ -782,9 +783,9 @@
       "id": "media.repair",
       "layer": "media",
       "module": "infra.media",
-      "title": "AI ????",
+      "title": "AI 图片修复",
       "kind": "cli",
-      "summary": "? general / anime / face / old-photo ?????old-photo ?? GFPGAN ?????????? sidecar?",
+      "summary": "按 general / anime / face / old-photo 等 profile 批量修复图片；old-photo 使用 GFPGAN，输出可写入 sidecar。",
       "entrypoints": [
         "python -m infra.media repair"
       ],
@@ -803,7 +804,7 @@
       "module": "infra.media",
       "title": "媒体工具一键安装",
       "kind": "tool",
-      "summary": "????? Real-ESRGAN / Real-CUGAN / waifu2x?--with-ffmpeg ?? ffmpeg/ffprobe??? SHA256???????? tools.lock.json?",
+      "summary": "下载并校验 Real-ESRGAN / Real-CUGAN / waifu2x，可用 --with-ffmpeg 安装 ffmpeg/ffprobe；按 SHA256 校验并写入 tools.lock.json。",
       "entrypoints": [
         "python -m infra.media bootstrap"
       ],
@@ -815,7 +816,7 @@
         "installer"
       ],
       "status": "beta",
-      "notes": "Windows ???????? SHA256?Linux / macOS ? Real-ESRGAN?Real-CUGAN ????????? --require-verified ????????GFPGAN ?????? Python ???"
+      "notes": "Windows 已有官方 SHA256；Linux / macOS 的 Real-ESRGAN、Real-CUGAN 可先安装后补哈希；--require-verified 要求全部校验。GFPGAN 依赖单独 Python 环境。"
     },
     {
       "id": "media.doctor",
@@ -831,6 +832,45 @@
         "media",
         "doctor",
         "tooling"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "metadata.probe",
+      "layer": "metadata",
+      "module": "infra.metadata",
+      "title": "图片 / 视频元数据探测",
+      "kind": "library",
+      "summary": "读取单个文件的尺寸、EXIF、ICC、DPI、视频流等元数据，统一输出 JSON；可选计算 SHA256、输出图片 GPS。",
+      "entrypoints": [
+        "infra.metadata.probe",
+        "python -m infra.metadata probe"
+      ],
+      "tags": [
+        "metadata",
+        "image",
+        "video",
+        "exif",
+        "ffprobe"
+      ],
+      "status": "stable"
+    },
+    {
+      "id": "metadata.scan",
+      "layer": "metadata",
+      "module": "infra.metadata",
+      "title": "批量元数据扫描",
+      "kind": "library",
+      "summary": "递归扫描目录并并发探测图片 / 视频，支持 JSONL 输出，适合本地资源管理器入库。",
+      "entrypoints": [
+        "infra.metadata.scan",
+        "python -m infra.metadata scan"
+      ],
+      "tags": [
+        "metadata",
+        "scan",
+        "batch",
+        "local-resource-manager"
       ],
       "status": "stable"
     },
@@ -869,45 +909,6 @@
       ],
       "status": "optional",
       "notes": "与 infra 核心定位关系较弱，后续可移到独立 tools 仓库。"
-    },
-    {
-      "id": "metadata.probe",
-      "layer": "metadata",
-      "module": "infra.metadata",
-      "title": "????????",
-      "kind": "library",
-      "summary": "????????????????? JSON????????EXIF??????????????",
-      "entrypoints": [
-        "infra.metadata.probe",
-        "python -m infra.metadata probe"
-      ],
-      "tags": [
-        "metadata",
-        "image",
-        "video",
-        "exif",
-        "ffprobe"
-      ],
-      "status": "stable"
-    },
-    {
-      "id": "metadata.scan",
-      "layer": "metadata",
-      "module": "infra.metadata",
-      "title": "??????",
-      "kind": "library",
-      "summary": "?????????????????????????????????",
-      "entrypoints": [
-        "infra.metadata.scan",
-        "python -m infra.metadata scan"
-      ],
-      "tags": [
-        "metadata",
-        "scan",
-        "batch",
-        "local-resource-manager"
-      ],
-      "status": "stable"
     }
   ],
   "api": {
@@ -977,9 +978,15 @@
     },
     {
       "id": "install-media",
-      "label": "安装媒体超分（源码）",
+      "label": "安装图片处理（源码）",
       "command": "pip install -e packages/infra-core packages/infra-media",
       "layer": "media"
+    },
+    {
+      "id": "install-metadata",
+      "label": "安装元数据（源码）",
+      "command": "pip install -e packages/infra-core packages/infra-metadata",
+      "layer": "metadata"
     },
     {
       "id": "install-catalog",
@@ -990,7 +997,7 @@
     {
       "id": "install-all",
       "label": "安装全部依赖（源码）",
-      "command": "pip install -e packages/infra-core packages/infra-platforms packages/infra-catalog packages/infra-media packages/infra-service",
+      "command": "pip install -e packages/infra-core packages/infra-platforms packages/infra-catalog packages/infra-media packages/infra-metadata packages/infra-service",
       "layer": "backend-package"
     },
     {
@@ -1067,7 +1074,7 @@
     },
     {
       "id": "media-images",
-      "label": "图片超分",
+      "label": "图片放大",
       "command": "python -m infra.media images --profile anime --input in/ --output out/",
       "layer": "media"
     },
@@ -1091,13 +1098,13 @@
     },
     {
       "id": "metadata-probe",
-      "label": "????????",
+      "label": "探测单个文件元数据",
       "command": "python -m infra.metadata probe <path>",
       "layer": "metadata"
     },
     {
       "id": "metadata-scan",
-      "label": "?????????",
+      "label": "批量扫描元数据",
       "command": "python -m infra.metadata scan <dir> --recursive --jsonl",
       "layer": "metadata"
     }
@@ -1106,65 +1113,65 @@
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature media",
-      "description": "媒体超分 CLI"
+      "description": "图片放大 / 修复 / 锐化 CLI"
     },
     {
       "name": "myloveou-infra-metadata",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature metadata",
-      "description": "?? / ????????????"
+      "description": "图片 / 视频元数据探测"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "@infra/video",
       "type": "npm",
-      "version": "0.1.4",
-      "install": "pnpm add @infra/video remotion react react-dom",
-      "description": "??? Remotion ?? / ?? / schema ??reference app ? video/?"
+      "version": "0.1.5",
+      "install": "pnpm add @infra/video",
+      "description": "Remotion 模板 / 组件 / schema"
     }
   ],
   "video_templates": [
