@@ -13,7 +13,7 @@ Optimus / PRIME / 混合显卡下，这三者可能不是同一个 GPU。
 ## 安装
 
 ```powershell
-.\install-infra.ps1 -Feature system -Version v0.3.0
+.\install-infra.ps1 -Feature system -Version v0.4.0
 ```
 
 或源码安装：

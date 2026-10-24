@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myloveou-infra-novels"
+version = "0.4.0"
+description = "Optional CLI for novel search, cover download, and metadata cards through infra-service."
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+]
+
+[project.scripts]
+infra-novels = "infra.novels.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["infra.novels*"]
+namespaces = true

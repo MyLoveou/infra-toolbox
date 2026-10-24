@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "myloveou-infra-system"
-version = "0.3.0"
+version = "0.4.0"
 description = "Cross-platform system and multi-GPU inspection CLI for Windows, Linux, and macOS."
 requires-python = ">=3.11"
 dependencies = []

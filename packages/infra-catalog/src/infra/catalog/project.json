@@ -4,9 +4,9 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.3.0",
-    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、音频文案、系统 / GPU 信息、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
-    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、音频转写、系统 / GPU 检测、元数据、前端组件与视频渲染能力。",
+    "version": "0.4.0",
+    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、音频文案、系统 / GPU 信息、小说工作流、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
+    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、音频转写、系统 / GPU 检测、可选小说工作流、元数据、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
     "license": "UNLICENSED"
   },
@@ -109,6 +109,17 @@
       "description": "查询系统、CPU、内存、磁盘和多 GPU；区分 active display / render / compute，不依赖 psutil 或 torch。",
       "modules": [
         "infra.system"
+      ]
+    },
+    {
+      "id": "novels",
+      "title": "小说工作流",
+      "runtime": "Python + httpx",
+      "install": "scripts/install-infra.ps1 -Feature novels",
+      "run": "infra-novels --help",
+      "description": "可选业务工作流：通过 infra-service 搜索书名、下载封面并生成资料卡；平台逻辑仍由 infra-platforms / infra-service 提供。",
+      "modules": [
+        "infra.novels"
       ]
     },
     {
@@ -1078,6 +1089,44 @@
         "json"
       ],
       "status": "beta"
+    },
+    {
+      "id": "novels.fetch",
+      "layer": "novels",
+      "module": "infra.novels",
+      "title": "书单采集",
+      "kind": "cli",
+      "summary": "读取书单，连接 infra-service 搜索起点 / 番茄 / 刺猬猫，交互或自动选择候选并下载封面。",
+      "entrypoints": [
+        "infra-novels --list",
+        "infra.novels.workflow"
+      ],
+      "tags": [
+        "novels",
+        "search",
+        "cover",
+        "httpx"
+      ],
+      "status": "beta"
+    },
+    {
+      "id": "novels.outputs",
+      "layer": "novels",
+      "module": "infra.novels",
+      "title": "资料卡与封面索引",
+      "kind": "cli",
+      "summary": "生成小说元数据 JSON、书籍资料.md、书籍链接.md 和封面索引.html。",
+      "entrypoints": [
+        "infra-novels --from-json",
+        "infra-novels --enrich"
+      ],
+      "tags": [
+        "novels",
+        "metadata",
+        "html",
+        "markdown"
+      ],
+      "status": "beta"
     }
   ],
   "api": {
@@ -1372,97 +1421,128 @@
       "label": "安装系统工具（源码）",
       "command": "pip install -e packages/infra-system",
       "layer": "system"
+    },
+    {
+      "id": "novels-list",
+      "label": "采集书单",
+      "command": "infra-novels --list 书单.txt --out 素材",
+      "layer": "novels"
+    },
+    {
+      "id": "novels-auto",
+      "label": "自动匹配书单",
+      "command": "infra-novels --auto --list 书单.txt --out 素材",
+      "layer": "novels"
+    },
+    {
+      "id": "novels-from-json",
+      "label": "重新生成资料卡",
+      "command": "infra-novels --from-json 素材/小说元数据.json --out 素材",
+      "layer": "novels"
+    },
+    {
+      "id": "install-novels",
+      "label": "安装小说工作流（源码）",
+      "command": "pip install -e packages/infra-novels",
+      "layer": "novels"
     }
   ],
   "packages": [
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "图片放大 / 修复 / 锐化 CLI"
     },
     {
       "name": "myloveou-infra-metadata",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature metadata",
       "description": "图片 / 视频元数据探测"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra-release",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature release",
       "description": "跨项目发布 CLI（构建 / git / GitHub Release）"
     },
     {
       "name": "myloveou-infra-watermark",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature watermark",
       "description": "图片去水印（OpenCV / IOPaint）"
     },
     {
       "name": "myloveou-infra-audio",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature audio",
       "description": "音频 / 视频文案提取（faster-whisper）"
     },
     {
       "name": "myloveou-infra-system",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature system",
       "description": "系统 / 多 GPU / 混合显卡查询"
     },
     {
+      "name": "myloveou-infra-novels",
+      "type": "python",
+      "version": "0.4.0",
+      "install": "scripts/install-infra.ps1 -Feature novels",
+      "description": "可选的书籍采集与资料卡工作流"
+    },
+    {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "@infra/video",
       "type": "npm",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "install": "pnpm add @infra/video",
       "description": "Remotion 模板 / 组件 / schema"
     }
