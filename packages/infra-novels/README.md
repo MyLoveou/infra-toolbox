@@ -7,7 +7,7 @@
 ## 安装
 
 ```powershell
-.\install-infra.ps1 -Feature novels -Version v0.4.1
+.\install-infra.ps1 -Feature novels -Version v0.4.2
 ```
 
 或源码安装：
