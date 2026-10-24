@@ -4,9 +4,9 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.1.7",
-    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
-    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、元数据、前端组件与视频渲染能力。",
+    "version": "0.1.8",
+    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
+    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、元数据、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
     "license": "UNLICENSED"
   },
@@ -65,6 +65,17 @@
       "description": "本地图片放大 / 修复 / 锐化，调用 Real-ESRGAN、Real-CUGAN、waifu2x、GFPGAN 等成熟工具。",
       "modules": [
         "infra.media"
+      ]
+    },
+    {
+      "id": "watermark",
+      "title": "AI 去水印",
+      "runtime": "Python + OpenCV / IOPaint",
+      "install": "scripts/install-infra.ps1 -Feature watermark",
+      "run": "infra-watermark doctor",
+      "description": "图片显式 mask / 矩形去水印；OpenCV 轻量 fallback，可选 IOPaint + LaMa 等 inpainting 模型；只替换 mask 区域。",
+      "modules": [
+        "infra.watermark"
       ]
     },
     {
@@ -930,6 +941,43 @@
         "cli"
       ],
       "status": "beta"
+    },
+    {
+      "id": "watermark.image",
+      "layer": "watermark",
+      "module": "infra.watermark",
+      "title": "图片去水印",
+      "kind": "cli",
+      "summary": "用显式 mask 或矩形指定水印区域，调用 OpenCV / IOPaint 修复；mask 外像素保持原图，输出 .infra.json sidecar。",
+      "entrypoints": [
+        "infra.watermark.remove_watermark",
+        "infra-watermark image"
+      ],
+      "tags": [
+        "watermark",
+        "image",
+        "inpaint",
+        "iopaint",
+        "opencv"
+      ],
+      "status": "beta"
+    },
+    {
+      "id": "watermark.batch",
+      "layer": "watermark",
+      "module": "infra.watermark",
+      "title": "批量去水印",
+      "kind": "cli",
+      "summary": "按目录递归处理图片，支持相对路径 mask 目录或统一矩形区域。",
+      "entrypoints": [
+        "infra-watermark batch"
+      ],
+      "tags": [
+        "watermark",
+        "batch",
+        "image"
+      ],
+      "status": "beta"
     }
   ],
   "api": {
@@ -1152,76 +1200,107 @@
       "label": "安装发布工具（源码）",
       "command": "pip install -e packages/infra-release",
       "layer": "tooling"
+    },
+    {
+      "id": "watermark-doctor",
+      "label": "检查去水印环境",
+      "command": "infra-watermark doctor",
+      "layer": "watermark"
+    },
+    {
+      "id": "watermark-image",
+      "label": "单图去水印",
+      "command": "infra-watermark image --input in.jpg --output out.jpg --mask mask.png",
+      "layer": "watermark"
+    },
+    {
+      "id": "watermark-batch",
+      "label": "批量去水印",
+      "command": "infra-watermark batch --input in/ --output out/ --mask-dir masks/",
+      "layer": "watermark"
+    },
+    {
+      "id": "install-watermark",
+      "label": "安装去水印工具（源码）",
+      "command": "pip install -e packages/infra-watermark",
+      "layer": "watermark"
     }
   ],
   "packages": [
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "图片放大 / 修复 / 锐化 CLI"
     },
     {
       "name": "myloveou-infra-metadata",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature metadata",
       "description": "图片 / 视频元数据探测"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra-release",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature release",
       "description": "跨项目发布 CLI（构建 / git / GitHub Release）"
     },
     {
+      "name": "myloveou-infra-watermark",
+      "type": "python",
+      "version": "0.1.8",
+      "install": "scripts/install-infra.ps1 -Feature watermark",
+      "description": "图片去水印（OpenCV / IOPaint）"
+    },
+    {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "@infra/video",
       "type": "npm",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "pnpm add @infra/video",
       "description": "Remotion 模板 / 组件 / schema"
     }
