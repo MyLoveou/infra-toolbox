@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "myloveou-infra-novels"
-version = "0.4.0"
+version = "0.4.1"
 description = "Optional CLI for novel search, cover download, and metadata cards through infra-service."
 requires-python = ">=3.11"
 dependencies = [
