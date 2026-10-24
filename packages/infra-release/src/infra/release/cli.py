@@ -95,10 +95,15 @@ def _print_plan(config: ReleaseConfig, tag: str) -> None:
     )
 
 
-def _run_build(config: ReleaseConfig, dry_run: bool) -> list[Path]:
+def _run_build(config: ReleaseConfig, dry_run: bool, require_assets: bool = True) -> list[Path]:
     for command in config.build_commands:
         run_command(command, config.root, dry_run=dry_run)
     if dry_run:
+        return []
+    if not config.assets:
+        if require_assets:
+            raise ReleaseError("no release assets configured")
+        print("[infra-release] no local assets configured; release is handled by CI")
         return []
     assets = collect_assets(config.root, config.assets)
     if not assets:
@@ -147,7 +152,7 @@ def _execute(config: ReleaseConfig, tag: str, skip_tests: bool) -> None:
         for command in config.test_commands:
             run_command(command, config.root)
 
-    assets = _run_build(config, dry_run=False)
+    assets = _run_build(config, dry_run=False, require_assets=config.github.release)
     branch = current_branch(config.root)
     remote = remote_url(config.root, config.git.remote)
 
