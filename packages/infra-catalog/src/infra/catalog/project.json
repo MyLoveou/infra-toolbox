@@ -4,9 +4,9 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.1.9",
-    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
-    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、元数据、前端组件与视频渲染能力。",
+    "version": "0.2.0",
+    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、音频文案、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
+    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、音频转写、元数据、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
     "license": "UNLICENSED"
   },
@@ -76,6 +76,17 @@
       "description": "图片显式 mask / 矩形去水印；OpenCV 轻量 fallback，可选 IOPaint + LaMa 等 inpainting 模型；只替换 mask 区域。",
       "modules": [
         "infra.watermark"
+      ]
+    },
+    {
+      "id": "audio",
+      "title": "音频文案",
+      "runtime": "Python + ffmpeg + faster-whisper",
+      "install": "scripts/install-infra.ps1 -Feature audio",
+      "run": "infra-audio doctor",
+      "description": "从音频 / 视频提取文案，支持 txt / srt / vtt / json / jsonl；ffmpeg 抽音频，faster-whisper 负责转写。",
+      "modules": [
+        "infra.audio"
       ]
     },
     {
@@ -978,6 +989,43 @@
         "image"
       ],
       "status": "beta"
+    },
+    {
+      "id": "audio.transcribe",
+      "layer": "audio",
+      "module": "infra.audio",
+      "title": "音频文案提取",
+      "kind": "cli",
+      "summary": "用 ffmpeg 提取 16k 单声道音频，调用 faster-whisper 转写；支持语言自动检测、VAD、时间戳和多种输出格式。",
+      "entrypoints": [
+        "infra.audio.transcribe",
+        "infra-audio transcribe"
+      ],
+      "tags": [
+        "audio",
+        "video",
+        "transcribe",
+        "whisper",
+        "subtitle"
+      ],
+      "status": "beta"
+    },
+    {
+      "id": "audio.batch",
+      "layer": "audio",
+      "module": "infra.audio",
+      "title": "批量音频转写",
+      "kind": "cli",
+      "summary": "按目录递归处理音频 / 视频，输出保持相对路径的文案或字幕文件。",
+      "entrypoints": [
+        "infra-audio batch"
+      ],
+      "tags": [
+        "audio",
+        "batch",
+        "transcribe"
+      ],
+      "status": "beta"
     }
   ],
   "api": {
@@ -1224,83 +1272,114 @@
       "label": "安装去水印工具（源码）",
       "command": "pip install -e packages/infra-watermark",
       "layer": "watermark"
+    },
+    {
+      "id": "audio-doctor",
+      "label": "检查音频转写环境",
+      "command": "infra-audio doctor",
+      "layer": "audio"
+    },
+    {
+      "id": "audio-transcribe",
+      "label": "提取音频文案",
+      "command": "infra-audio transcribe --input in.mp4 --output out.srt --format srt",
+      "layer": "audio"
+    },
+    {
+      "id": "audio-batch",
+      "label": "批量提取文案",
+      "command": "infra-audio batch --input in/ --output out/ --recursive --format srt",
+      "layer": "audio"
+    },
+    {
+      "id": "install-audio",
+      "label": "安装音频工具（源码）",
+      "command": "pip install -e packages/infra-audio",
+      "layer": "audio"
     }
   ],
   "packages": [
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "图片放大 / 修复 / 锐化 CLI"
     },
     {
       "name": "myloveou-infra-metadata",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature metadata",
       "description": "图片 / 视频元数据探测"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra-release",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature release",
       "description": "跨项目发布 CLI（构建 / git / GitHub Release）"
     },
     {
       "name": "myloveou-infra-watermark",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature watermark",
       "description": "图片去水印（OpenCV / IOPaint）"
     },
     {
+      "name": "myloveou-infra-audio",
+      "type": "python",
+      "version": "0.2.0",
+      "install": "scripts/install-infra.ps1 -Feature audio",
+      "description": "音频 / 视频文案提取（faster-whisper）"
+    },
+    {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "@infra/video",
       "type": "npm",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "install": "pnpm add @infra/video",
       "description": "Remotion 模板 / 组件 / schema"
     }
