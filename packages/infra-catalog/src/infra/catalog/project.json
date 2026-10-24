@@ -4,9 +4,9 @@
   "project": {
     "name": "infra",
     "title": "通用二方基础设施",
-    "version": "0.2.1",
-    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、音频文案、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
-    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、音频转写、元数据、前端组件与视频渲染能力。",
+    "version": "0.3.0",
+    "summary": "为内部 / 二方项目提供后端二方包、资源池服务、图片处理、AI 去水印、音频文案、系统 / GPU 信息、资源元数据、Vue 3 前端二方包与 Remotion 视频二方包。",
+    "positioning": "不承载具体业务；提供可复用的采集、资源池、平台适配、图片处理、去水印、音频转写、系统 / GPU 检测、元数据、前端组件与视频渲染能力。",
     "repository": "https://github.com/MyLoveou/infra",
     "license": "UNLICENSED"
   },
@@ -98,6 +98,17 @@
       "description": "本地图片 EXIF / 视频流元数据探测与批量扫描，不依赖 GPU，统一输出 JSON。",
       "modules": [
         "infra.metadata"
+      ]
+    },
+    {
+      "id": "system",
+      "title": "系统 / GPU 信息",
+      "runtime": "Python + OS native probes",
+      "install": "scripts/install-infra.ps1 -Feature system",
+      "run": "infra-system info",
+      "description": "查询系统、CPU、内存、磁盘和多 GPU；区分 active display / render / compute，不依赖 psutil 或 torch。",
+      "modules": [
+        "infra.system"
       ]
     },
     {
@@ -1026,6 +1037,47 @@
         "transcribe"
       ],
       "status": "beta"
+    },
+    {
+      "id": "system.info",
+      "layer": "system",
+      "module": "infra.system",
+      "title": "系统信息",
+      "kind": "cli",
+      "summary": "查询 OS、CPU、内存、磁盘和 Python 环境，支持 JSON 输出。",
+      "entrypoints": [
+        "infra.system.collect_system",
+        "infra-system info"
+      ],
+      "tags": [
+        "system",
+        "cpu",
+        "memory",
+        "disk",
+        "json"
+      ],
+      "status": "beta"
+    },
+    {
+      "id": "system.gpu",
+      "layer": "system",
+      "module": "infra.system",
+      "title": "多 GPU 与混合显卡",
+      "kind": "cli",
+      "summary": "列出核显 / 独显，分别返回 active display、render、compute；使用 Win32、sysfs、system_profiler 与 nvidia-smi。",
+      "entrypoints": [
+        "infra.system.collect_gpu",
+        "infra-system gpu"
+      ],
+      "tags": [
+        "gpu",
+        "nvidia",
+        "amd",
+        "intel",
+        "hybrid",
+        "json"
+      ],
+      "status": "beta"
     }
   ],
   "api": {
@@ -1296,90 +1348,121 @@
       "label": "安装音频工具（源码）",
       "command": "pip install -e packages/infra-audio",
       "layer": "audio"
+    },
+    {
+      "id": "system-info",
+      "label": "查询系统信息",
+      "command": "infra-system info --json",
+      "layer": "system"
+    },
+    {
+      "id": "system-gpu",
+      "label": "查询多 GPU",
+      "command": "infra-system gpu --json",
+      "layer": "system"
+    },
+    {
+      "id": "system-doctor",
+      "label": "检查系统探针",
+      "command": "infra-system doctor",
+      "layer": "system"
+    },
+    {
+      "id": "install-system",
+      "label": "安装系统工具（源码）",
+      "command": "pip install -e packages/infra-system",
+      "layer": "system"
     }
   ],
   "packages": [
     {
       "name": "myloveou-infra-core",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature core",
       "description": "核心：配置 / 日志 / 错误 / 网络"
     },
     {
       "name": "myloveou-infra-platforms",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature platforms",
       "description": "平台适配器"
     },
     {
       "name": "myloveou-infra-service",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature service",
       "description": "资源池 + Redis + FastAPI"
     },
     {
       "name": "myloveou-infra-media",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature media",
       "description": "图片放大 / 修复 / 锐化 CLI"
     },
     {
       "name": "myloveou-infra-metadata",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature metadata",
       "description": "图片 / 视频元数据探测"
     },
     {
       "name": "myloveou-infra-catalog",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature catalog",
       "description": "能力目录"
     },
     {
       "name": "myloveou-infra-release",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature release",
       "description": "跨项目发布 CLI（构建 / git / GitHub Release）"
     },
     {
       "name": "myloveou-infra-watermark",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature watermark",
       "description": "图片去水印（OpenCV / IOPaint）"
     },
     {
       "name": "myloveou-infra-audio",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature audio",
       "description": "音频 / 视频文案提取（faster-whisper）"
     },
     {
+      "name": "myloveou-infra-system",
+      "type": "python",
+      "version": "0.3.0",
+      "install": "scripts/install-infra.ps1 -Feature system",
+      "description": "系统 / 多 GPU / 混合显卡查询"
+    },
+    {
       "name": "myloveou-infra",
       "type": "python",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "scripts/install-infra.ps1 -Feature all",
       "description": "元包（extras 聚合）"
     },
     {
       "name": "@infra/vue",
       "type": "npm",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "pnpm add @infra/vue",
       "description": "Vue 3 通用方法 / composables / 组件"
     },
     {
       "name": "@infra/video",
       "type": "npm",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "install": "pnpm add @infra/video",
       "description": "Remotion 模板 / 组件 / schema"
     }

@@ -7,7 +7,7 @@
 从 Release 安装：
 
 ```powershell
-.\install-infra.ps1 -Feature release -Version v0.2.1
+.\install-infra.ps1 -Feature release -Version v0.3.0
 ```
 
 本地源码安装：
