@@ -1,7 +1,8 @@
 """项目能力目录。
 
 `project.json` 是结构化的事实来源；本模块负责校验、合并 OpenAPI，
-并生成机器可读的 `catalog.json` 与静态 HTML 浏览器。
+并生成机器可读的 `catalog.json` / `catalog.min.json`、给 AI 的 `llms.txt`
+以及静态 HTML 浏览器。
 """
 
 from __future__ import annotations
@@ -11,12 +12,14 @@ import contextlib
 import copy
 import html
 import json
+import re
 import sys
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "options", "head"}
+_TOOL_NAME_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
 
 def _resource_text(name: str) -> str:
@@ -134,6 +137,11 @@ def _e(value: Any) -> str:
     return html.escape("" if value is None else str(value))
 
 
+def _anchor(capability_id: str) -> str:
+    """能力在 index.html 里的锚点，避免 id 里出现点号。"""
+    return "cap-" + capability_id.replace(".", "-")
+
+
 def _capability_cards(catalog: dict[str, Any]) -> str:
     layer_titles = {layer["id"]: layer["title"] for layer in catalog["layers"]}
     cards: list[str] = []
@@ -155,7 +163,7 @@ def _capability_cards(catalog: dict[str, Any]) -> str:
         notes = f'<p class="notes">{_e(cap["notes"])}</p>' if cap.get("notes") else ""
         cards.append(
             f"""
-<article class="capability-card" data-layer="{_e(cap["layer"])}" data-kind="{_e(cap["kind"])}" data-search="{_e(search)}">
+<article class="capability-card" id="{_e(_anchor(cap["id"]))}" data-layer="{_e(cap["layer"])}" data-kind="{_e(cap["kind"])}" data-search="{_e(search)}">
   <div class="card-top">
     <span class="kind">{_e(cap["kind"])}</span>
     <span class="status status-{_e(cap["status"])}">{_e(cap["status"])}</span>
@@ -266,6 +274,7 @@ def render_html(catalog: dict[str, Any]) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_e(catalog["project"]["title"])} · 能力目录</title>
+<link rel="describedby" href="llms.txt">
 <style>
 :root {{
   color-scheme: dark;
@@ -385,7 +394,8 @@ tr:last-child td {{ border-bottom: 0; }}
   <h2>视频模板</h2>
   <div class="grid">{_video_cards(catalog)}</div>
 
-  <p class="footer">由 <code>python -m infra.catalog</code> 生成；请修改 <code>packages/infra-catalog/src/infra/catalog/project.json</code>，不要直接编辑本文件。</p>
+  <p class="footer">由 <code>python -m infra.catalog</code> 生成；请修改 <code>packages/infra-catalog/src/infra/catalog/project.json</code>，不要直接编辑本文件。<br>
+  机器可读：<a href="catalog.json">catalog.json</a> · <a href="catalog.min.json">catalog.min.json</a> · <a href="llms.txt">llms.txt</a></p>
 </main>
 <script>
 (function () {{
@@ -414,6 +424,219 @@ tr:last-child td {{ border-bottom: 0; }}
 """
 
 
+def render_min_json(catalog: dict[str, Any]) -> str:
+    """精简目录：只保留挑选能力需要的字段，便于 jq / grep 与低 token 读取。"""
+    project = catalog["project"]
+    layer_keys = ("id", "title", "runtime", "install", "run")
+    capability_keys = (
+        "id",
+        "layer",
+        "title",
+        "kind",
+        "summary",
+        "when_to_use",
+        "entrypoints",
+        "tags",
+        "status",
+    )
+    command_keys = ("id", "label", "command", "layer")
+    payload = {
+        "schema_version": catalog["schema_version"],
+        "project": {key: project[key] for key in ("name", "title", "version") if key in project},
+        "api": {"base_path": catalog["api"]["base_path"], "auth": catalog["api"]["auth"]},
+        "layers": [
+            {key: layer[key] for key in layer_keys if layer.get(key)}
+            for layer in catalog["layers"]
+        ],
+        "capabilities": [
+            {key: capability[key] for key in capability_keys if capability.get(key)}
+            for capability in catalog["capabilities"]
+        ],
+        "commands": [
+            {key: command[key] for key in command_keys if command.get(key)}
+            for command in catalog["commands"]
+        ],
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
+def render_llms_txt(catalog: dict[str, Any]) -> str:
+    """按 llmstxt.org 约定生成 AI 入口：H1 + 摘要 + 分层能力列表。"""
+    project = catalog["project"]
+    api = catalog["api"]
+    lines = [
+        f"# {project['title']}（{project['name']}）",
+        "",
+        f"> {project['summary']}",
+        "",
+        f"- 版本：{project['version']}",
+        f"- 仓库：{project['repository']}",
+        f"- 定位：{project['positioning']}",
+        "- 机器可读：`catalog.json`（全量）、`catalog.min.json`（精简）、`openapi.json`（HTTP 契约）",
+        f"- 服务：`{api['base_path']}`；鉴权：{api['auth']}",
+        "",
+    ]
+
+    for layer in catalog["layers"]:
+        capabilities = [cap for cap in catalog["capabilities"] if cap["layer"] == layer["id"]]
+        if not capabilities:
+            continue
+        lines.append(f"## {layer['title']}（{layer['id']}）")
+        lines.append("")
+        if layer.get("install"):
+            lines.append(f"- 安装：`{layer['install']}`")
+        if layer.get("run"):
+            lines.append(f"- 运行：`{layer['run']}`")
+        for cap in capabilities:
+            line = (
+                f"- [{cap['id']} · {cap['title']}](index.html#{_anchor(cap['id'])}): {cap['summary']}"
+            )
+            hints = []
+            if cap.get("when_to_use"):
+                hints.append(f"何时用：{cap['when_to_use'].rstrip('。')}")
+            if cap.get("entrypoints"):
+                hints.append(f"调用：`{cap['entrypoints'][0]}`")
+            if hints:
+                line += "（" + "；".join(hints) + "）"
+            lines.append(line)
+        lines.append("")
+
+    lines.append("## 常用命令")
+    lines.append("")
+    for command in catalog["commands"]:
+        lines.append(f"- {command['label']}：`{command['command']}`")
+    lines.append("")
+
+    lines.append("## 深入文档")
+    lines.append("")
+    lines.append("- [对外接口文档](../接口文档.md): API 约定、错误码、租约语义、下游接入示例")
+    lines.append("- [技术调研与决策记录](../技术调研与决策记录.md): 平台接口调研与选型结论")
+    lines.append("- [仓库 README](../../README.md): 安装、各包用法、发版流程")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _clean_schema(schema: Any, components: dict[str, Any], depth: int = 0) -> dict[str, Any]:
+    """展开 $ref、去掉 pydantic 的 title，并把 X | None 收敛成 X。"""
+    if not isinstance(schema, dict):
+        return {}
+    if depth > 8:
+        return {"type": "object"}
+    if "$ref" in schema:
+        name = str(schema["$ref"]).rsplit("/", 1)[-1]
+        target = components.get(name)
+        if target is None:
+            return {"type": "object"}
+        return _clean_schema(target, components, depth + 1)
+
+    if isinstance(schema.get("anyOf"), list):
+        options = [item for item in schema["anyOf"] if item.get("type") != "null"]
+        if len(options) == 1:
+            return _clean_schema(options[0], components, depth + 1)
+
+    result: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key == "title":
+            continue
+        if key == "properties" and isinstance(value, dict):
+            result[key] = {
+                name: _clean_schema(item, components, depth + 1) for name, item in value.items()
+            }
+        elif key == "items":
+            result[key] = _clean_schema(value, components, depth + 1)
+        elif key in {"anyOf", "oneOf", "allOf"} and isinstance(value, list):
+            result[key] = [_clean_schema(item, components, depth + 1) for item in value]
+        else:
+            if isinstance(value, float) and value.is_integer():
+                value = int(value)
+            result[key] = value
+    return result
+
+
+def _tool_name(method: str, path: str) -> str:
+    """把路径压成 MCP 工具名，例如 /api/v1/pools/{pool}/acquire -> pools_acquire。"""
+    parts = [part for part in path.strip("/").split("/") if part and not part.startswith("{")]
+    if parts[:2] == ["api", "v1"]:
+        parts = parts[2:]
+    name = _TOOL_NAME_RE.sub("_", "_".join(parts or [method.lower()]))
+    return name.strip("_")[:64]
+
+
+def build_mcp_tools(catalog: dict[str, Any], openapi: dict[str, Any]) -> list[dict[str, Any]]:
+    """从合并后的 OpenAPI 生成 MCP tool 定义；header 参数（如 X-API-Key）由服务端注入。"""
+    components = openapi.get("components", {}).get("schemas", {})
+    summaries = {
+        (endpoint["method"], endpoint["path"]): endpoint.get("summary", "")
+        for endpoint in catalog["api"].get("endpoints", [])
+    }
+    tools: list[dict[str, Any]] = []
+    used: set[str] = set()
+
+    for path in sorted(openapi.get("paths", {})):
+        for method, spec in openapi["paths"][path].items():
+            if method.lower() not in HTTP_METHODS:
+                continue
+
+            properties: dict[str, Any] = {}
+            required: list[str] = []
+            for param in spec.get("parameters", []):
+                if param.get("in") not in {"path", "query"}:
+                    continue
+                schema = _clean_schema(param.get("schema", {}), components)
+                if param.get("description"):
+                    schema["description"] = param["description"]
+                properties[param["name"]] = schema
+                if param.get("required"):
+                    required.append(param["name"])
+
+            body = spec.get("requestBody") or {}
+            body_schema = body.get("content", {}).get("application/json", {}).get("schema")
+            if body_schema:
+                cleaned = _clean_schema(body_schema, components)
+                properties.update(cleaned.get("properties", {}))
+                required.extend(cleaned.get("required", []))
+
+            input_schema: dict[str, Any] = {"type": "object", "properties": properties}
+            if required:
+                input_schema["required"] = list(dict.fromkeys(required))
+
+            name = _tool_name(method, path)
+            base, index = name, 2
+            while name in used:
+                name = f"{base}_{index}"
+                index += 1
+            used.add(name)
+
+            summary = summaries.get((method.upper(), path)) or spec.get("summary") or ""
+            title = summary or f"{method.upper()} {path}"
+            tools.append(
+                {
+                    "name": name,
+                    "description": title,
+                    "inputSchema": input_schema,
+                    "annotations": {"title": title, "readOnlyHint": method.lower() == "get"},
+                }
+            )
+    return tools
+
+
+def render_mcp_tools(catalog: dict[str, Any], openapi: dict[str, Any]) -> str:
+    """生成 MCP tool 定义文件；没有 OpenAPI 时调用方应跳过。"""
+    project = catalog["project"]
+    payload = {
+        "schema_version": "1.0",
+        "server": {
+            "name": project["name"],
+            "version": project["version"],
+            "description": project["summary"],
+            "base_path": catalog["api"]["base_path"],
+            "auth": catalog["api"]["auth"],
+        },
+        "tools": build_mcp_tools(catalog, openapi),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
 def _clean_html(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
 
@@ -434,6 +657,14 @@ def write_outputs(
     )
     written.append(catalog_path)
 
+    min_path = target / "catalog.min.json"
+    min_path.write_text(render_min_json(catalog), encoding="utf-8")
+    written.append(min_path)
+
+    llms_path = target / "llms.txt"
+    llms_path.write_text(render_llms_txt(catalog), encoding="utf-8")
+    written.append(llms_path)
+
     if openapi:
         openapi_path = target / "openapi.json"
         openapi_path.write_text(
@@ -441,6 +672,10 @@ def write_outputs(
             encoding="utf-8",
         )
         written.append(openapi_path)
+
+        mcp_path = target / "mcp.json"
+        mcp_path.write_text(render_mcp_tools(catalog, openapi), encoding="utf-8")
+        written.append(mcp_path)
 
     html_path = target / "index.html"
     html_path.write_text(_clean_html(render_html(catalog)), encoding="utf-8")
@@ -454,10 +689,13 @@ def _expected_outputs(
 ) -> dict[str, str]:
     outputs = {
         "catalog.json": json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
+        "catalog.min.json": render_min_json(catalog),
+        "llms.txt": render_llms_txt(catalog),
         "index.html": _clean_html(render_html(catalog)),
     }
     if openapi:
         outputs["openapi.json"] = json.dumps(openapi, ensure_ascii=False, indent=2) + "\n"
+        outputs["mcp.json"] = render_mcp_tools(catalog, openapi)
     return outputs
 
 
@@ -481,8 +719,7 @@ def main(argv: list[str] | None = None) -> int:
             "[catalog] cannot collect OpenAPI; install infra-service or pass --no-openapi",
             file=sys.stderr,
         )
-        if args.check:
-            return 1
+        return 1
     built = build_catalog(catalog, openapi)
     expected = _expected_outputs(built, openapi)
 

@@ -51,6 +51,8 @@
             "enum": ["library", "adapter", "service", "api", "composable", "component", "template", "cli", "tool"]
           },
           "summary": { "type": "string" },
+          "when_to_use": { "type": "string" },
+          "examples": { "type": "array", "items": { "type": "string" } },
           "entrypoints": { "type": "array", "items": { "type": "string" } },
           "tags": { "type": "array", "items": { "type": "string" } },
           "status": { "type": "string", "enum": ["stable", "beta", "experimental", "optional", "deprecated"] },

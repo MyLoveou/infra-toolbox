@@ -62,7 +62,7 @@
       "runtime": "Python + 外部二进制",
       "install": "scripts/install-infra.ps1 -Feature media",
       "run": "python -m infra.media doctor",
-      "description": "本地图片放大 / 修复 / 锐化，调用 Real-ESRGAN、Real-CUGAN、waifu2x、GFPGAN 等成熟工具。",
+      "description": "本地图片放大 / 修复 / 锐化，调用 Real-ESRGAN、Real-CUGAN、waifu2x、GFPGAN 等成熟工具；格式转换走 ffmpeg，可选 ImageMagick 扩展格式。",
       "modules": [
         "infra.media"
       ]
@@ -149,7 +149,12 @@
         "config",
         "toml"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "需要读取服务 / 媒体 / 代理配置，或新增配置项时。",
+      "examples": [
+        "from infra.core.config import Settings",
+        "settings = Settings.load()"
+      ]
     },
     {
       "id": "core.logging",
@@ -181,7 +186,11 @@
         "errors",
         "api"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "对外接口要统一错误码与 {code, message, data} 响应时。",
+      "examples": [
+        "from infra.core.errors import ok, fail, PoolExhaustedError"
+      ]
     },
     {
       "id": "core.network",
@@ -198,7 +207,12 @@
         "http",
         "proxy"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "需要发 HTTP 请求且要跟随系统代理时。",
+      "examples": [
+        "from infra.core.network import default_client",
+        "async with default_client() as client: ..."
+      ]
     },
     {
       "id": "platforms.registry",
@@ -232,7 +246,11 @@
         "fanqie"
       ],
       "status": "stable",
-      "notes": "部分 App-only 内容没有 PC 详情，会返回 detail_available=false。"
+      "notes": "部分 App-only 内容没有 PC 详情，会返回 detail_available=false。",
+      "when_to_use": "要抓番茄小说的搜索 / 详情 / 目录 / 章节 / 榜单时。",
+      "examples": [
+        "await FanqieAdapter().search('凡人修仙', 0, 10)"
+      ]
     },
     {
       "id": "platforms.qidian",
@@ -248,7 +266,11 @@
         "novel",
         "qidian"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "要抓起点中文网数据时。",
+      "examples": [
+        "await QidianAdapter().catalog('book_id')"
+      ]
     },
     {
       "id": "platforms.ciweimao",
@@ -299,7 +321,11 @@
         "token",
         "douyin"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "需要 ttwid / msToken / device_id 时。",
+      "examples": [
+        "await DouyinAdapter().gen_tokens(['ttwid'], 1)"
+      ]
     },
     {
       "id": "platforms.novels",
@@ -315,7 +341,11 @@
         "novel",
         "aggregate"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "一次查询多个小说站、需要统一字段和 errors 汇总时。",
+      "examples": [
+        "await Novels({'fanqie': fanqie, 'qidian': qidian}).search('关键词')"
+      ]
     },
     {
       "id": "platforms.normalize",
@@ -352,7 +382,12 @@
         "lease"
       ],
       "status": "stable",
-      "notes": "acquire 原子化并返回 lease_id；过期租约由后台 worker 回收，过期 cookie / token 不再发放。"
+      "notes": "acquire 原子化并返回 lease_id；过期租约由后台 worker 回收，过期 cookie / token 不再发放。",
+      "when_to_use": "要借还 token / cookie / 设备 / 代理，或新增资源池类型时。",
+      "examples": [
+        "POST /api/v1/pools/token/acquire",
+        "POST /api/v1/pools/token/release"
+      ]
     },
     {
       "id": "pools.token",
@@ -368,7 +403,11 @@
         "pool",
         "token"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "下游请求需要 msToken 之类的 token 时。",
+      "examples": [
+        "curl -X POST .../pools/token/acquire -d '{\"kind\": \"msToken_false\"}'"
+      ]
     },
     {
       "id": "pools.cookie",
@@ -384,7 +423,11 @@
         "pool",
         "cookie"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "需要平台登录态（如番茄 sessionid）时。",
+      "examples": [
+        "POST /api/v1/pools/cookie/ingest"
+      ]
     },
     {
       "id": "pools.device",
@@ -416,7 +459,12 @@
         "pool",
         "proxy"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "需要住宅 / 移动代理轮换、按 area 或 scheme 筛选时。",
+      "examples": [
+        "[proxy] source_url = \"https://...\"",
+        "POST /api/v1/pools/proxy/acquire"
+      ]
     },
     {
       "id": "pools.replenish",
@@ -464,7 +512,12 @@
         "api",
         "auth"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "服务暴露到非回环地址、需要 API Key 鉴权时。",
+      "examples": [
+        "[service] api_key = \"...\"",
+        "curl -H \"X-API-Key: ...\" http://host:8000/api/v1/pools"
+      ]
     },
     {
       "id": "api.pools",
@@ -481,7 +534,12 @@
         "api",
         "pool"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "下游通过 HTTP 使用资源池，而不是直接 import 时。",
+      "examples": [
+        "GET /api/v1/pools",
+        "POST /api/v1/pools/token/acquire"
+      ]
     },
     {
       "id": "api.platforms",
@@ -515,7 +573,11 @@
         "api",
         "novel"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "下游要统一的小说搜索 / 详情 / 目录 / 章节 / 榜单接口时。",
+      "examples": [
+        "GET /api/v1/novels/search?q=凡人修仙&platform=fanqie"
+      ]
     },
     {
       "id": "api.lifecycle",
@@ -567,7 +629,11 @@
         "auth",
         "frontend"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "前端项目需要带鉴权刷新的 HTTP 客户端时。",
+      "examples": [
+        "const http = createAuthHttpClient({ baseURL: '/api/v1', refreshPath: '/auth/refresh' })"
+      ]
     },
     {
       "id": "frontend.storage",
@@ -750,7 +816,11 @@
         "cli",
         "remotion"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "要按 JSON 数据批量渲染视频时。",
+      "examples": [
+        "cd video && pnpm render --data src/data/novels.example.json --out out"
+      ]
     },
     {
       "id": "video.novel-recommendation",
@@ -821,7 +891,11 @@
         "anime",
         "face"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "需要放大 / 锐化图片、提升分辨率时。",
+      "examples": [
+        "python -m infra.media images --profile anime --input in/ --output out/ --scale 2"
+      ]
     },
     {
       "id": "media.repair",
@@ -840,7 +914,35 @@
         "gfpgan",
         "sharpen"
       ],
-      "status": "beta"
+      "status": "beta",
+      "when_to_use": "老照片、人脸等需要 AI 修复时。",
+      "examples": [
+        "python -m infra.media repair --profile old-photo --input in/ --output out/"
+      ]
+    },
+    {
+      "id": "media.convert",
+      "layer": "media",
+      "module": "infra.media",
+      "title": "图片格式转换",
+      "kind": "cli",
+      "summary": "用 ffmpeg 转换 jpg / png / webp / avif / gif / tiff / bmp / jxl，支持质量、批量与目录镜像；安装 ImageMagick 后可转 HEIC / ICO / SVG / PDF / PSD。",
+      "entrypoints": [
+        "python -m infra.media convert"
+      ],
+      "tags": [
+        "media",
+        "image",
+        "convert",
+        "format",
+        "webp",
+        "avif"
+      ],
+      "status": "stable",
+      "when_to_use": "需要把图片转成 jpg / png / webp / avif / gif 等格式，且不改尺寸时。",
+      "examples": [
+        "python -m infra.media convert --input in/ --output out/ --to webp --quality 85"
+      ]
     },
     {
       "id": "media.bootstrap",
@@ -897,7 +999,11 @@
         "exif",
         "ffprobe"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "要读取单张图片 / 视频的尺寸、EXIF、ICC、流信息时。",
+      "examples": [
+        "python -m infra.metadata probe media/demo.mp4"
+      ]
     },
     {
       "id": "metadata.scan",
@@ -934,7 +1040,12 @@
         "catalog",
         "tooling"
       ],
-      "status": "stable"
+      "status": "stable",
+      "when_to_use": "要查项目有哪些能力，或新增能力后刷新目录时。",
+      "examples": [
+        "python -m infra.catalog",
+        "python -m infra.catalog --check"
+      ]
     },
     {
       "id": "tooling.youtube",
@@ -993,7 +1104,11 @@
         "iopaint",
         "opencv"
       ],
-      "status": "beta"
+      "status": "beta",
+      "when_to_use": "已知水印区域（mask 或矩形）需要去除时。",
+      "examples": [
+        "infra-watermark image --input in.jpg --output out.jpg --rect 1200,40,1600,120"
+      ]
     },
     {
       "id": "watermark.batch",
@@ -1030,7 +1145,11 @@
         "whisper",
         "subtitle"
       ],
-      "status": "beta"
+      "status": "beta",
+      "when_to_use": "要从音频 / 视频提取文案或字幕时。",
+      "examples": [
+        "infra-audio transcribe --input video.mp4 --output video.srt --format srt"
+      ]
     },
     {
       "id": "audio.batch",
@@ -1088,7 +1207,11 @@
         "hybrid",
         "json"
       ],
-      "status": "beta"
+      "status": "beta",
+      "when_to_use": "要判断核显 / 独显谁在显示、渲染、计算时。",
+      "examples": [
+        "infra-system gpu --json"
+      ]
     },
     {
       "id": "novels.fetch",
@@ -1300,6 +1423,12 @@
       "id": "media-repair",
       "label": "AI 图片修复",
       "command": "python -m infra.media repair --profile old-photo --input in/ --output out/",
+      "layer": "media"
+    },
+    {
+      "id": "media-convert",
+      "label": "图片格式转换",
+      "command": "python -m infra.media convert --input in/ --output out/ --to webp",
       "layer": "media"
     },
     {
