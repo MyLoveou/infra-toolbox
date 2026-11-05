@@ -1,8 +1,8 @@
 """项目能力目录。
 
-`project.json` 是结构化的事实来源；本模块负责校验、合并 OpenAPI，
+`project.json` 是结构化的事实来源；本模块负责校验、合并 OpenAPI 文件，
 并生成机器可读的 `catalog.json` / `catalog.min.json`、给 AI 的 `llms.txt`
-以及静态 HTML 浏览器。
+以及静态 HTML 浏览器。OpenAPI 从文件读取，不 import 服务应用。
 """
 
 from __future__ import annotations
@@ -68,14 +68,15 @@ def validate_catalog(catalog: dict[str, Any], schema: dict[str, Any] | None = No
             raise ValueError(f"invalid endpoint doc key: {key}")
 
 
-def collect_openapi() -> dict[str, Any] | None:
-    """尝试从 FastAPI app 获取 OpenAPI；服务依赖缺失时返回 None。"""
-    try:
-        from infra.api.main import app
-    except Exception as exc:
-        print(f"[catalog] skip OpenAPI: {exc}", file=sys.stderr)
+def load_openapi(path: str | Path) -> dict[str, Any] | None:
+    """读取 OpenAPI JSON 文件；不存在时返回 None。
+
+    目录生成不再 import 服务应用，避免 catalog 反向依赖 `infra.api`。
+    """
+    file = Path(path)
+    if not file.exists():
         return None
-    return app.openapi()
+    return json.loads(file.read_text(encoding="utf-8"))
 
 
 def merge_endpoints(
@@ -707,16 +708,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="生成 infra 项目能力目录")
     parser.add_argument("--source", help="目录源 JSON；默认使用包内 project.json")
     parser.add_argument("--out-dir", default="docs/generated", help="输出目录")
+    parser.add_argument("--openapi", type=Path, help="OpenAPI JSON；默认读取 <out-dir>/openapi.json")
     parser.add_argument("--no-openapi", action="store_true", help="不合并 OpenAPI")
     parser.add_argument("--check", action="store_true", help="只校验生成物是否最新")
     args = parser.parse_args(argv)
 
     catalog = load_catalog(args.source)
     validate_catalog(catalog)
-    openapi = None if args.no_openapi else collect_openapi()
+    out_dir = Path(args.out_dir)
+    openapi_path = args.openapi or (out_dir / "openapi.json")
+    openapi = None if args.no_openapi else load_openapi(openapi_path)
     if openapi is None and not args.no_openapi:
         print(
-            "[catalog] cannot collect OpenAPI; install infra-service or pass --no-openapi",
+            f"[catalog] 找不到 OpenAPI: {openapi_path}；用 --openapi 指定，或加 --no-openapi",
             file=sys.stderr,
         )
         return 1
@@ -724,7 +728,7 @@ def main(argv: list[str] | None = None) -> int:
     expected = _expected_outputs(built, openapi)
 
     if args.check:
-        target = Path(args.out_dir)
+        target = out_dir
         stale = [
             name
             for name, content in expected.items()
