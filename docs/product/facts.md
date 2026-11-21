@@ -12,7 +12,7 @@
 
 | 能力 | 现状 | 证据 |
 |---|---|---|
-| 外部工具清单 | 根仓 `tools.toml`，schema_version 1，条目 `neiroha`（desktop-gui）/ `comfyui`（planned） | 根仓 `tools.toml` |
+| 外部工具清单 | 根仓 `tools.toml`，schema_version 1；当前只有 `comfyui`（planned），真装过的 `neiroha` / `neiroha-web` 已按用户要求连同 141 MB 安装物一并移除 | 根仓 `tools.toml` |
 | 清单读取与校验 | `infra.tools.manifest`（Python）/ `domain/manifest.rs`（Rust），全量校验、错误一次报全 | `tests/test_tools.py`、`tests/domain.rs` |
 | 状态与探活 | 进程/端口/安装态/托管态 | 同上 |
 | 安装 | 下载 → 校验 `sha256`+`size` → staging 解压 → 原子替换；自动识别系统代理 | 真装 Neiroha 桌面 39.5 MB |
