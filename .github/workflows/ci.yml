@@ -22,14 +22,14 @@ jobs:
         run: |
           mkdir -p .wheels
           gh release download --repo "${{ github.repository_owner }}/infra-bundle" --pattern '*.whl' --dir .wheels --clobber || true
-          for pkg in packages/*; do
-            pip install --find-links .wheels --extra-index-url https://pypi.org/simple -e "$pkg"
+          for spec in packages/*/pyproject.toml; do
+            pip install --find-links .wheels --extra-index-url https://pypi.org/simple -e "$(dirname "$spec")"
           done
       - run: ruff check packages
       - run: pytest -q
       - run: |
-          for pkg in packages/*; do
-            python -m build "$pkg" --outdir dist
+          for spec in packages/*/pyproject.toml; do
+            python -m build "$(dirname "$spec")" --outdir dist
           done
       - uses: actions/upload-artifact@v4
         with:
