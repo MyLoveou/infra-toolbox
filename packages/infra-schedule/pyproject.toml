@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myloveou-infra-schedule"
+version = "0.5.0"
+description = "Generic scheduled-job runner: due-guard, state, logs and Windows Task Scheduler registration."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+infra-schedule = "infra.schedule.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["infra.schedule*"]
+namespaces = true
