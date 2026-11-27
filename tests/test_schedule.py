@@ -148,13 +148,40 @@ def test_append_log_rotates():
 def test_build_xml_contains_triggers_and_escapes():
     job = make_job(name="site", description="备份 & 校验")
     xml = windtask.build_xml(
-        job, program="pythonw.exe", arguments='-m infra.schedule run --name "site"'
+        job,
+        program="pythonw.exe",
+        arguments='-m infra.schedule run --name "site"',
+        user_id="PC\\tester",
     )
     assert "<LogonTrigger>" in xml and "<CalendarTrigger>" in xml
     assert "<StartWhenAvailable>true</StartWhenAvailable>" in xml
     assert "<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>" in xml
     assert "<ExecutionTimeLimit>PT120M</ExecutionTimeLimit>" in xml
     assert "备份 &amp; 校验" in xml
+    assert "<UserId>PC\\tester</UserId>" in xml
+
+
+def test_logon_trigger_is_bound_to_user():
+    """登录触发必须带 UserId：否则等于"任何用户登录都跑"，注册需要管理员权限。"""
+    job = make_job(name="site")
+    xml = windtask.build_xml(job, program="a.exe", arguments="x", user_id="PC\\tester")
+    trigger = xml[xml.index("<LogonTrigger>") : xml.index("</LogonTrigger>")]
+    assert "<UserId>PC\\tester</UserId>" in trigger
+    principal = xml[xml.index('<Principal id="Author">') : xml.index("</Principal>")]
+    assert "<UserId>PC\\tester</UserId>" in principal
+
+
+def test_start_boundary_expands_clock_time():
+    from datetime import date
+
+    assert windtask.start_boundary("03:15", today=date(2026, 11, 28)) == "2026-11-28T03:15:00"
+    assert windtask.start_boundary("2026-11-28T03:15:00") == "2026-11-28T03:15:00"
+
+
+def test_current_user_uses_env(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("USERDOMAIN", "PC")
+    monkeypatch.setenv("USERNAME", "tester")
+    assert windtask.current_user() == "PC\\tester"
 
 
 def test_install_builds_schtasks_command(monkeypatch: pytest.MonkeyPatch):

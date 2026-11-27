@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
+from datetime import date
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -17,6 +19,26 @@ def task_name(name: str) -> str:
     return f"{TASK_PREFIX}\\{name}"
 
 
+def current_user() -> str:
+    """当前用户标识（DOMAIN\\user）。
+
+    计划任务必须绑定具体用户：`LogonTrigger` 不带 `UserId` 意味着"任何用户登录都触发"，
+    注册这种任务需要管理员权限，普通账户会直接拿到 Access denied。
+    """
+    domain = os.environ.get("USERDOMAIN", "")
+    name = os.environ.get("USERNAME", "")
+    return f"{domain}\\{name}" if domain and name else name
+
+
+def start_boundary(daily_at: str, today: date | None = None) -> str:
+    """把 `HH:MM` 补成计划任务要求的完整时间；已带 T 的原样返回。"""
+    text = daily_at.strip()
+    if "T" in text:
+        return text
+    day = today or date.today()
+    return f"{day.isoformat()}T{text}:00"
+
+
 def build_xml(
     job: Job,
     *,
@@ -27,7 +49,7 @@ def build_xml(
     user_id: str = "",
 ) -> str:
     """生成 Task Scheduler XML：登录后 2 分钟 + 每日定时，错过的尽快补跑。"""
-    user = escape(user_id) if user_id else ""
+    user = escape(user_id or current_user())
     author = f"<Author>{user}</Author>" if user else ""
     working_dir = f"<WorkingDirectory>{escape(job.cwd)}</WorkingDirectory>" if job.cwd else ""
     return f"""<?xml version="1.0" encoding="UTF-16"?>
@@ -38,11 +60,12 @@ def build_xml(
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
+      <UserId>{user}</UserId>
       <Enabled>true</Enabled>
       <Delay>PT2M</Delay>
     </LogonTrigger>
     <CalendarTrigger>
-      <StartBoundary>{escape(daily_at)}</StartBoundary>
+      <StartBoundary>{escape(start_boundary(daily_at))}</StartBoundary>
       <Enabled>true</Enabled>
       <ScheduleByDay>
         <DaysInterval>1</DaysInterval>
@@ -51,6 +74,7 @@ def build_xml(
   </Triggers>
   <Principals>
     <Principal id="Author">
+      <UserId>{user}</UserId>
       <LogonType>InteractiveToken</LogonType>
       <RunLevel>LeastPrivilege</RunLevel>
     </Principal>
