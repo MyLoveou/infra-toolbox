@@ -48,4 +48,12 @@ python -m build packages/infra-netguard --outdir D:\Project\infra\.tools\netguar
 - 未安装 systemd timer / 自动刷新任务；v1 不内置调度，交给 systemd timer 或 `infra-schedule`。
 - 未做 Windows / 非 systemd Nginx 服务管理；设计明确不支持。  
 - 未做 Cloudflare、ASGI 中间件、nftables 等其他目标；不在本次范围。
-- v0.6.0 起 netguard 加入 `infra-bundle` 发布矩阵；实现阶段以源码安装与 wheel 本地验证为准，发布流水线在发版后另行核对。
+- v0.6.0 已随 `infra-bundle` 发布矩阵发布；发布流水线核对记录见下一节。
+
+## 发布后核对（2026-12-29）
+
+- 7 个仓的 `v0.6.0` Tag / Release 均已生成；`infra-toolbox` 7 个 wheel，`infra-bundle` 18 个附件（15 wheels + 2 安装脚本 + `SHA256SUMS`）。
+- 18 个发布附件已下载；`SHA256SUMS` 的 17 条记录全部校验通过，含 `myloveou_infra_netguard-0.6.0-py3-none-any.whl`。
+- `install-infra.ps1 -Feature netguard -Version v0.6.0` 在全新 venv 安装成功；已安装的 `infra-netguard 0.6.0` 可加载预设，`infra-netguard-defend --home <temp> --dry-run` 真实抓取 15 个网段（未 apply）。
+- `myloveou-infra[netguard]==0.6.0` 在同一 venv 从本地 wheels 安装成功：meta / core / netguard 均为 0.6.0。
+- 线上 `cwtao.top` 未执行 apply / reload，线上 Nginx 配置未改动。
