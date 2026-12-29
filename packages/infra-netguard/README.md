@@ -3,10 +3,16 @@
 通用 IP 封禁基础能力：**来源快照 → 显式策略 → 目标产物 → 安全应用/回滚**。  
 它不绑定 Anthropic，也不绑定 Nginx 之外的目标；Anthropic 官方爬虫清单只是随包附带的一个普通预设与配置样例。后续其他名单、其他消费方通过公开库、CLI 或 `Source` / `Renderer` / `Applier` 协议接入。
 
-当前状态：包源码与 CLI 已实现；尚未加入 `infra-bundle` 的发布矩阵。工作区内可直接安装：
+当前状态：自 **v0.6.0** 起随 `infra-bundle` 发布矩阵分发。工作区开发时可直接安装：
 
 ```powershell
 pip install -e packages/infra-netguard
+```
+
+从 Release 安装：
+
+```powershell
+infra-bundle/scripts/install-infra.ps1 -Feature netguard -Version v0.6.0
 ```
 
 包没有第三方依赖，要求 Python >= 3.11。

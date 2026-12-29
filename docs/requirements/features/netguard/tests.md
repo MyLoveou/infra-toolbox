@@ -48,4 +48,4 @@ python -m build packages/infra-netguard --outdir D:\Project\infra\.tools\netguar
 - 未安装 systemd timer / 自动刷新任务；v1 不内置调度，交给 systemd timer 或 `infra-schedule`。
 - 未做 Windows / 非 systemd Nginx 服务管理；设计明确不支持。  
 - 未做 Cloudflare、ASGI 中间件、nftables 等其他目标；不在本次范围。
-- 未把 netguard 加入 `infra-bundle` 发布矩阵；当前以源码安装与 wheel 本地验证为准。
+- v0.6.0 起 netguard 加入 `infra-bundle` 发布矩阵；实现阶段以源码安装与 wheel 本地验证为准，发布流水线在发版后另行核对。

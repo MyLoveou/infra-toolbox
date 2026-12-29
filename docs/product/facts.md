@@ -6,7 +6,7 @@
 
 `infra-toolbox` 是 infra 工作区的工具包仓，目前含七个 Python 包：
 `system` / `catalog` / `release` / `novels` / `tools` / `schedule` / `netguard`。
-其中前六个以 wheel 形式进 `infra-bundle` 的发布矩阵；`netguard` 已实现但尚未进矩阵。
+七个都以 wheel 形式进 `infra-bundle` 的发布矩阵（`netguard` 自 v0.6.0 起）。
 
 ## 二、实现现状（已验证）
 
@@ -51,4 +51,4 @@
 - 新增 `packages/infra-netguard`（零第三方依赖）：公共库 + CLI + 内置预设 + `scripts/defend.sh` + `infra-netguard-defend` 入口。
 - 通用来源 / 策略 / 渲染 / 应用分层；Anthropic 仅出现在 TOML 预设/示例与文档，Python 源码不绑定供应商。
 - Nginx 参考目标支持 403/451、备份、`nginx -t`、systemd reload、失败恢复、回滚与 guard；默认 403，451 需站点 include server 片段。
-- 尚未接入 `infra-bundle` 发版矩阵，MyToolsWebSite 尚未接入；设计见 `docs/requirements/features/netguard/`。
+- 自 v0.6.0 起进入 `infra-bundle` 发版矩阵；MyToolsWebSite 尚未接入；设计见 `docs/requirements/features/netguard/`。
