@@ -4,9 +4,9 @@
 
 ## 一、这个仓是什么
 
-`infra-toolbox` 是 infra 工作区的工具包仓，目前含五个 Python 包：
-`system` / `catalog` / `release` / `novels` / `tools`。
-它们都以 wheel 形式进 `infra-bundle` 的发布矩阵。
+`infra-toolbox` 是 infra 工作区的工具包仓，目前含七个 Python 包：
+`system` / `catalog` / `release` / `novels` / `tools` / `schedule` / `netguard`。
+其中前六个以 wheel 形式进 `infra-bundle` 的发布矩阵；`netguard` 已实现但尚未进矩阵。
 
 ## 二、实现现状（已验证）
 
@@ -24,6 +24,7 @@
 | 图标 | 方向 A（接线端子）几何占位版已接入；ComfyUI 版待生成 | `assets/icon/source.png` |
 | 网页面板 | `infra.tools.webui`，只读 `GET /api/state` | 保留为远程/agent 备选 |
 | web-ui 静态托管（能力） | 解压目录当静态站点托管：`application/wasm`、`text/javascript`、COOP/COEP，`..` 拒绝 | `domain/webserver.rs` 单测 + 历史实机验证；当前清单无 `web-ui` 活跃条目 |
+| 网络封禁基础能力 | `infra-netguard`：通用 CIDR / 策略 / 快照 / 渲染 / Nginx apply；Anthropic 仅为内置 TOML 预设；含 46 条新测试 | `tests/test_netguard_*.py`；生产 Nginx 1.24 隔离验证 403/451 |
 
 ## 三、v2 四个缺陷（均已修）
 
@@ -44,3 +45,10 @@
 - 启动器代码仍属"我们的代码"平面：可以正常发版，但桌面产物是 exe，不进 wheel 矩阵，由 bundle 只转发下载与校验和。
 - 不把任何第三方工具二进制打进 infra 的 Release（`redistribute = false`）。
 - 本仓尚无 `docs/standards/`、`openspec/`；本能力按"无 openspec 仓"路径维护 `docs/requirements/features/<id>/`。
+
+## 六、网络封禁基础能力（2026-12-29）
+
+- 新增 `packages/infra-netguard`（零第三方依赖）：公共库 + CLI + 内置预设 + `scripts/defend.sh` + `infra-netguard-defend` 入口。
+- 通用来源 / 策略 / 渲染 / 应用分层；Anthropic 仅出现在 TOML 预设/示例与文档，Python 源码不绑定供应商。
+- Nginx 参考目标支持 403/451、备份、`nginx -t`、systemd reload、失败恢复、回滚与 guard；默认 403，451 需站点 include server 片段。
+- 尚未接入 `infra-bundle` 发版矩阵，MyToolsWebSite 尚未接入；设计见 `docs/requirements/features/netguard/`。

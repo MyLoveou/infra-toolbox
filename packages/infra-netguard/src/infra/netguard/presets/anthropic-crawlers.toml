@@ -1,0 +1,20 @@
+# Built-in one-click preset.
+# It uses the generic http-json source and contains no vendor-specific code.
+# Run: sudo infra-netguard defend anthropic-crawlers --yes
+
+[sources.anthropic-crawlers]
+kind = "http-json"
+url = "https://claude.com/crawling/bots.json"
+list_path = "prefixes"
+fields = ["ipv4Prefix", "ipv6Prefix"]
+observed_at_path = "creationTime"
+timeout = 20.0
+
+[policies.anthropic-crawlers]
+block_sources = ["anthropic-crawlers"]
+
+[targets.nginx-http]
+kind = "nginx"
+response = 403
+output = "/etc/nginx/conf.d/infra-netguard-anthropic-crawlers.conf"
+service = "nginx"
